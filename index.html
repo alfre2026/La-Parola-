@@ -64,8 +64,10 @@ svg.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:non
 .sh-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .sh-top b{flex:1;font-size:16px}
 .sh-top small{color:var(--mute);font-weight:500}
-.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:8px}
-.cdot{aspect-ratio:1;border-radius:50%;border:2px solid rgba(0,0,0,.12);position:relative;max-width:40px;width:100%;justify-self:center}
+.cols{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cscroll{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,38px);grid-auto-columns:38px;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 22px 2px 2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.cscroll::-webkit-scrollbar{display:none}
+.cdot{width:38px;height:38px;flex:none;border-radius:50%;border:1.5px solid rgba(0,0,0,.14);position:relative}
 .cdot.x{background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mute)}
 .cdot:active{transform:scale(.9)}
 .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -200,11 +202,33 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <filter id="inkrough" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
+  <!-- evidenziatore: bordi sfrangiati nella carta (due spostamenti) + venature, cioè righe del feltro lungo il tratto (rumore stirato in orizzontale che modula la trasparenza); tre varianti -->
+  <filter id="hlv0" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.03 0.05" numOctaves="2" seed="3" result="n1"/>
-    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d1"/>
     <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" result="n2"/>
-    <feDisplacementMap in="d1" in2="n2" scale="1.5" xChannelSelector="G" yChannelSelector="R"/>
+    <feDisplacementMap in="d1" in2="n2" scale="1.4" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.007 0.5" numOctaves="2" seed="7" result="v"/>
+    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.15 0 0 0 0.28" result="va"/>
+    <feComposite in="d2" in2="va" operator="in"/>
+  </filter>
+  <filter id="hlv1" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="5" result="n1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="17" result="n2"/>
+    <feDisplacementMap in="d1" in2="n2" scale="1.4" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.009 0.45" numOctaves="2" seed="23" result="v"/>
+    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.15 0 0 0 0.28" result="va"/>
+    <feComposite in="d2" in2="va" operator="in"/>
+  </filter>
+  <filter id="hlv2" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028 0.055" numOctaves="2" seed="9" result="n1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="29" result="n2"/>
+    <feDisplacementMap in="d1" in2="n2" scale="1.4" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.55" numOctaves="2" seed="41" result="v"/>
+    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.15 0 0 0 0.28" result="va"/>
+    <feComposite in="d2" in2="va" operator="in"/>
   </filter>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
   <symbol id="i-type" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol>
@@ -392,10 +416,18 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.3';
-/* tinte pastello «carta»: accese ma morbide, non fluo (sul fondo crema). Il dato salva l'indice, quindi cambiare i valori recolora anche le evidenziazioni esistenti */
-const COLORS = [['Limone', '#FBEB7A'], ['Albicocca', '#FFC98A'], ['Salmone', '#FFA89A'], ['Rosa', '#FF9FC8'], ['Glicine', '#CFA6F0'], ['Pervinca', '#A9B0F5'],
-  ['Cielo', '#94CBF7'], ['Acqua', '#8EE3E0'], ['Menta', '#9EE8B8'], ['Pistacchio', '#C4EA7E'], ['Sabbia', '#EED49A'], ['Perla', '#C9C9D3']];
+const APP_VER = 'v 2.4';
+/* tinte pastello chiare. Il dato salva l'indice: i primi 12 restano al loro posto (stessa tinta, più chiara, così le evidenziazioni e la legenda non cambiano significato);
+   dal 12 in poi le tavolozze di riferimento dell'utente (dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
+const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
+  ['Cielo', '#B9DDFA'], ['Acqua', '#B6EDEB'], ['Menta', '#C0F0D1'], ['Pistacchio', '#D9F1AB'], ['Sabbia', '#F4E3BD'], ['Perla', '#DCDCE2'],
+  ['Confetto', '#F8BFD6'], ['Celeste', '#CFE9FF'], ['Ghiaccio', '#E7F6FF'], ['Petalo', '#FFF1F7'], ['Carta da zucchero', '#B7C7E6'],
+  ['Peonia', '#F5B2C6'], ['Cipria', '#FBE1EA'], ['Salvia', '#A7C7A8'], ['Brina', '#E6EFE6'], ['Bosco', '#567C5F'],
+  ['Quarzo rosa', '#F3B7C8'], ['Fiocco', '#F8D7DF'], ['Avorio', '#F4EFE9'], ['Tortora', '#D8C9BF'], ['Visone', '#A89A92'],
+  ['Bouquet', '#F6B7CD'], ['Meringa', '#FFEEF4'], ['Giada', '#C2E5D8'], ['Vaniglia', '#F7F1C6'], ['Eucalipto', '#6E8B7A']];
+/* ordine in cui si mostrano (per famiglie: gialli, rosa, lilla e azzurri, verdi, neutri) */
+const CORD = [30, 0, 10, 1, 15, 28, 18, 23, 12, 27, 22, 17, 3, 2, 4, 5, 16, 14, 13, 6, 7, 29, 8, 9, 20, 19, 31, 21, 24, 25, 26, 11];
+const colDots = act => `<div class="cols"><button class="cdot x" data-act="${act}" data-i="-1" aria-label="Rimuovi evidenziazione">${ic('ban')}</button><div class="cscroll">${CORD.map(i => `<button class="cdot" data-act="${act}" data-i="${i}" style="background:${COLORS[i][1]}" aria-label="${COLORS[i][0]}"></button>`).join('')}</div></div>`;
 const S = { tab: 'read', bk: 42, ch: 3, sel: null, pick: null, extend: false };
 const words = t => (t || '').match(/\S+\s*/g) || [];
 const hkey = (bk, ch, v) => `${BID}|${bk}|${ch}|${v}`;
@@ -634,7 +666,7 @@ function showSheet() {
   const single = s.words && s.words.a.v === s.words.b.v && s.words.a.i === s.words.b.i;
   const hint = S.pick ? `<div class="hint">Tocca la parola da evidenziare</div>` : S.extend ? `<div class="hint">Tocca l’ultimo versetto dell’intervallo</div>` : s.words ? `<div class="hint">${single ? 'Trascina le maniglie (o tocca un’altra parola) per estendere la selezione' : 'Trascina le maniglie per cambiare inizio e fine'} · due tocchi su una parola per ripartire da lì, anche trascinando</div>` : '';
   const html = `<div class="in"><div class="sh-top"><b>${esc(selLabel())} ${s.words ? `<small>· ${nWd} parol${nWd === 1 ? 'a' : 'e'}</small>` : ''}</b><button class="ib" data-act="selclear" aria-label="Chiudi">${ic('x')}</button></div>${hint}
-  <div class="cols">${COLORS.map((c, i) => `<button class="cdot" data-act="color" data-i="${i}" style="background:${c[1]}" aria-label="${c[0]}"></button>`).join('')}<button class="cdot x" data-act="color" data-i="-1" aria-label="Rimuovi evidenziazione">${ic('ban')}</button></div>
+  ${colDots('color')}
   <div class="acts">
     <button data-act="addnote">${ic('note')}Nota</button>
     <button data-act="comments">${ic('msg')}Commentario${nc ? `<span class="bd">${nc}</span>` : ''}</button>
@@ -646,7 +678,7 @@ function showSheet() {
   </div></div>`;
   const sh = $('#sheet'); const wasOn = sh.classList.contains('on'); sh.classList.add('on');
   if (!wasOn) { sh.classList.add('fresh'); clearTimeout(showSheet.t); showSheet.t = setTimeout(() => sh.classList.remove('fresh'), 380); }
-  if (html !== _shKey) { sh.innerHTML = html; _shKey = html; }
+  if (html !== _shKey) { const o = $('.cscroll', sh), sl = o ? o.scrollLeft : 0; sh.innerHTML = html; _shKey = html; if (sl) $('.cscroll', sh).scrollLeft = sl; }   /* la striscia dei colori resta dov'era */
   $('#shpad').style.height = Math.max(0, sh.offsetHeight - 10) + 'px';   /* spazio sotto il testo: un elemento a parte, così non si rifà il layout di tutto il capitolo */
 }
 function applyColor(ci) {
@@ -801,27 +833,50 @@ document.addEventListener('touchend', dragEnd); document.addEventListener('touch
 const NS = 'http://www.w3.org/2000/svg';
 function hash32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* opacità secondo il colore: i chiari quasi pieni, i medi più velati (il tono resta pastello), gli scuri mai sotto 0,5 (restano distinti tra loro e il testo si legge) */
+const _inkA = {};
+function inkAlpha(c) {
+  if (_inkA[c]) return _inkA[c];
+  const n = parseInt(c.slice(1), 16), m = Math.min(n >> 16, n >> 8 & 255, n & 255) / 255;
+  return (_inkA[c] = Math.min(0.95, Math.max(0.5, 0.24 / Math.max(0.01, 1 - m))));
+}
+function inkPath(svg, d, attrs) { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
+const ptsD = P => 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+/* un tratto di pennarello a punta a scalpello: una sola passata per riga, estremità oblique, inchiostro più carico lungo i bordi e dove la punta si posa */
 function inkStroke(svg, x, y, w, h, fs, color, seed) {
-  const r = rng(seed), th = fs * (0.92 + r() * 0.1), cy = y + h * 0.575 + (r() - 0.5) * 1.6, top = cy - th / 2, bot = cy + th / 2;
-  const tilt = (r() - 0.5) * 1.5, slant = th * (0.13 + r() * 0.1);
-  const x0 = x - 1.5 - r() * 2.5, x1 = x + w + 0.5 + r() * 2.5, n = Math.max(2, Math.round((x1 - x0) / 14));
+  const r = rng(seed), th = fs * (0.9 + r() * 0.08), cy = y + h * 0.535 + (r() - 0.5) * 1.2, top = cy - th / 2, bot = cy + th / 2;
+  const tilt = (r() - 0.5) * Math.min(2.4, 0.6 + w / 120), bow = (r() - 0.5) * Math.min(1.6, w / 160), slant = th * (0.16 + r() * 0.1);
+  const x0 = x - 2 - r() * 2.5, x1 = x + w + 1 + r() * 3, n = Math.max(2, Math.round((x1 - x0) / 16));
   const T = [], B = [];
   for (let k = 0; k <= n; k++) {
-    const t = k / n, xx = x0 + (x1 - x0) * t;
-    T.push([xx + slant, top + tilt * (t - 0.5) + (r() - 0.5) * 0.7]);
-    B.push([xx, bot + tilt * (t - 0.5) * 0.6 + (r() - 0.5) * 0.7]);
+    const t = k / n, xx = x0 + (x1 - x0) * t, dy = tilt * (t - 0.5) + bow * Math.sin(Math.PI * t);   /* la mano sale o scende un po' e fa una leggera curva */
+    T.push([xx + slant, top + dy + (r() - 0.5) * 0.6]);
+    B.push([xx, bot + dy * 0.8 + (r() - 0.5) * 0.6]);
   }
-  const pts = T.concat(B.reverse()), d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
-  const g = document.createElementNS(NS, 'g'); g.setAttribute('filter', 'url(#inkrough)');
-  const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', color); path.setAttribute('fill-opacity', (0.62 + r() * 0.1).toFixed(2));
-  path.setAttribute('stroke', color); path.setAttribute('stroke-opacity', '0.3'); path.setAttribute('stroke-width', '1.6'); path.setAttribute('stroke-linejoin', 'round');
-  g.appendChild(path);
-  /* inchiostro che si accumula dove il pennarello si ferma: leggero scurimento alle due estremità */
-  [[x0 + slant * 0.5 + 2, 1], [x1 - 2, 1]].forEach(([ex]) => {
-    const e = document.createElementNS(NS, 'ellipse'); e.setAttribute('cx', ex.toFixed(1)); e.setAttribute('cy', cy.toFixed(1)); e.setAttribute('rx', (th * 0.22).toFixed(1)); e.setAttribute('ry', (th * 0.46).toFixed(1));
-    e.setAttribute('fill', color); e.setAttribute('fill-opacity', '0.2'); g.appendChild(e);
-  });
+  const a = inkAlpha(color), g = document.createElementNS(NS, 'g'); g.setAttribute('filter', `url(#hlv${seed % 3})`);
+  inkPath(g, ptsD(T.concat(B.slice().reverse())) + 'Z', { fill: color, 'fill-opacity': (a * (0.95 + r() * 0.05)).toFixed(2) });
+  /* bordi lunghi: l'inchiostro si raccoglie dove il feltro finisce */
+  const eo = (0.3 + a * 0.18).toFixed(2), ew = (fs * 0.07).toFixed(1);
+  inkPath(g, ptsD(T), { fill: 'none', stroke: color, 'stroke-opacity': eo, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  inkPath(g, ptsD(B), { fill: 'none', stroke: color, 'stroke-opacity': eo, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  /* attacco: la punta appoggiata lascia una banda obliqua più carica; in fondo, al sollevarsi, una più leggera */
+  const cap = (xa, wd, op) => { const t0 = top + tilt * ((xa - x0) / (x1 - x0) - 0.5), b0 = bot + tilt * ((xa - x0) / (x1 - x0) - 0.5) * 0.8;
+    inkPath(g, ptsD([[xa + slant, t0], [xa + slant + wd, t0], [xa + wd, b0], [xa, b0]]) + 'Z', { fill: color, 'fill-opacity': op }); };
+  cap(x0, th * (0.22 + r() * 0.12), (0.2 + a * 0.12).toFixed(2));
+  cap(x1 - th * 0.16, th * 0.16, (0.1 + a * 0.08).toFixed(2));
   svg.appendChild(g);
+}
+/* le parole di una stessa evidenziazione sulla stessa riga diventano un solo tratto (non uno per parola) */
+function inkLines(m, b, fs) {
+  const L = [];
+  for (const rc of m.getClientRects()) {
+    if (rc.width < 3) continue;
+    const x = rc.left - b.left, y = rc.top - b.top, l = L[L.length - 1];
+    if (l && Math.abs(l.y - y) < 3 && x - (l.x + l.w) < fs * 0.8 && x >= l.x - 1) { l.w = Math.max(l.w, x + rc.width - l.x); l.h = Math.max(l.h, rc.height); }
+    else L.push({ x, y, w: rc.width, h: rc.height });
+  }
+  const l = L[L.length - 1]; if (l && /\s$/.test(m.textContent)) l.w = Math.max(4, l.w - fs * 0.22);   /* lo spazio dopo l'ultima parola non si colora */
+  return L;
 }
 function drawInk(box) {
   if (!box) return;
@@ -829,8 +884,8 @@ function drawInk(box) {
   const marks = box.querySelectorAll('mark.hr'); if (!marks.length || !box.offsetParent) return;
   const b = box.getBoundingClientRect(), svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ink'); svg.setAttribute('aria-hidden', 'true');
   marks.forEach(m => {
-    const fs = parseFloat(getComputedStyle(m).fontSize) || 20, c = m.dataset.c || '#FFF2A8';
-    for (const rc of m.getClientRects()) { if (rc.width < 3) continue; const x = rc.left - b.left, y = rc.top - b.top; inkStroke(svg, x, y, rc.width, rc.height, fs, c, hash32(c + Math.round(x) + ':' + Math.round(y))); }
+    const fs = parseFloat(getComputedStyle(m).fontSize) || 20, c = m.dataset.c || '#FCF2A9';
+    for (const l of inkLines(m, b, fs)) inkStroke(svg, l.x, l.y, l.w, l.h, fs, c, hash32(c + Math.round(l.x) + ':' + Math.round(l.y)));
   });
   box.appendChild(svg);
 }
@@ -965,8 +1020,8 @@ function renderMe() {
   if (M.sub === 'hl') {
     const all = hlItems(), cnt = {}; all.forEach(i => cnt[i.c] = (cnt[i.c] || 0) + 1);
     const items = M.color < 0 ? all : all.filter(i => i.c === M.color), pos = new Map(all.map((x, i) => [x, i]));
-    h += `<div class="chips"><button class="chip ${M.color < 0 ? 'on' : ''}" data-act="mecolor" data-i="-1">Tutti · ${all.length}</button>${COLORS.map((c, i) => cnt[i] ? `<button class="chip ${M.color === i ? 'on' : ''}" data-act="mecolor" data-i="${i}"><i style="background:${c[1]}"></i>${esc(legendOf(i))} · ${cnt[i]}</button>` : '').join('')}<button class="chip" data-act="legend">${ic('pen')} Legenda</button></div>`;
-    if (M.legend) h += `<div class="card"><div class="mut" style="margin-bottom:6px">Dai un significato ai colori (es. giallo = promesse). Si salva da solo.</div>${COLORS.map((c, i) => `<div class="lg"><i style="background:${c[1]}"></i><input type="text" data-leg="${i}" value="${esc(D.settings.legend[i] || '')}" placeholder="${c[0]}"></div>`).join('')}</div>`;
+    h += `<div class="chips"><button class="chip ${M.color < 0 ? 'on' : ''}" data-act="mecolor" data-i="-1">Tutti · ${all.length}</button>${CORD.map(i => cnt[i] ? `<button class="chip ${M.color === i ? 'on' : ''}" data-act="mecolor" data-i="${i}"><i style="background:${COLORS[i][1]}"></i>${esc(legendOf(i))} · ${cnt[i]}</button>` : '').join('')}<button class="chip" data-act="legend">${ic('pen')} Legenda</button></div>`;
+    if (M.legend) h += `<div class="card"><div class="mut" style="margin-bottom:6px">Dai un significato ai colori (es. giallo = promesse). Si salva da solo.</div>${CORD.map(i => `<div class="lg"><i style="background:${COLORS[i][1]}"></i><input type="text" data-leg="${i}" value="${esc(D.settings.legend[i] || '')}" placeholder="${COLORS[i][0]}"></div>`).join('')}</div>`;
     if (!BID) h += `<div class="empty">Installa una Bibbia per vedere le evidenziazioni.</div>`;
     else if (!items.length) h += `<div class="empty"><h2>Nessuna evidenziazione</h2>Nel testo tocca un versetto, oppure tieni premuto su una parola e trascina per scegliere dove iniziare e finire, poi scegli un colore.<br><br><span class="mut">Le evidenziazioni sono legate alla versione attiva (${esc(bibleName())}).</span></div>`;
     else h += items.slice(0, M.n).map((it, i) => `<div class="card tap" data-act="hlitem" data-i="${pos.get(it)}"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${COLORS[it.c][1]};border:1px solid rgba(0,0,0,.2);display:inline-block"></i><span class="ref">${esc(refLabel(itemRef(it)))}</span><span class="mut">${esc(legendOf(it.c))}</span></div><div class="hl-q">${hlQuote(it)}</div></div>`).join('') + (items.length > M.n ? `<div class="pad"><button class="btn sec block" data-act="mehlmore">Mostra altre evidenziazioni (${items.length - M.n})</button></div>` : '');
@@ -1006,7 +1061,7 @@ ACT.mynote = el => openNoteLayer({ id: el.dataset.id });
 ACT.markdel = el => { delete D.marks[el.dataset.k]; save(); renderMe(); renderReader(); };
 ACT.hlitem = el => {
   const it = me._all[+el.dataset.i];
-  const lay = openLayer('sheet', () => `<h2 class="t"><span class="ref">${esc(refLabel(itemRef(it)))}</span></h2><div class="hl-q" style="margin-bottom:14px">${hlQuote(it)}</div><div class="mut" style="margin-bottom:6px">Cambia colore</div><div class="cols">${COLORS.map((c, i) => `<button class="cdot" data-act="hlcolor" data-i="${i}" style="background:${c[1]}"></button>`).join('')}<button class="cdot x" data-act="hlcolor" data-i="-1">${ic('ban')}</button></div><div class="row w"><button class="btn sec" data-act="gov" data-bk="${it.bk}" data-c="${it.ch}" data-v="${it.parts[0].v}">${ic('book')} Vai al versetto</button></div>`, { ctx: { it } });
+  const lay = openLayer('sheet', () => `<h2 class="t"><span class="ref">${esc(refLabel(itemRef(it)))}</span></h2><div class="hl-q" style="margin-bottom:14px">${hlQuote(it)}</div><div class="mut" style="margin-bottom:6px">Cambia colore</div>${colDots('hlcolor')}<div class="row w"><button class="btn sec" data-act="gov" data-bk="${it.bk}" data-c="${it.ch}" data-v="${it.parts[0].v}">${ic('book')} Vai al versetto</button></div>`, { ctx: { it } });
   lay.mount = d => $$('.hl-q', d).forEach(drawInk); lay.mount(lay);
 };
 ACT.hlcolor = (el, e, d) => {
