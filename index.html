@@ -65,11 +65,15 @@ svg.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:non
 .sh-top b{flex:1;font-size:16px}
 .sh-top small{color:var(--mute);font-weight:500}
 .cols{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.cscroll{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,38px);grid-auto-columns:38px;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 22px 2px 2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
-.cscroll::-webkit-scrollbar{display:none}
+.cscroll{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:40px;gap:6px 4px}
 .cdot{width:38px;height:38px;flex:none;border-radius:50%;border:1.5px solid rgba(0,0,0,.14);position:relative}
+.cscroll .cdot{width:auto;height:40px;border:0;border-radius:10px;background:none;padding:0;display:block}
+.cscroll .cdot:active{background:rgba(0,0,0,.05)}
+svg.sw{display:block;width:100%;height:100%;overflow:visible;mix-blend-mode:multiply;pointer-events:none}
+.t-scuro svg.sw{mix-blend-mode:normal}
 .cdot.x{background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mute)}
 .cdot:active{transform:scale(.9)}
+.cdot b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 12px/1 system-ui,sans-serif;color:rgba(0,0,0,.5);pointer-events:none}
 .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .acts button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;padding:6px 2px;border-radius:12px;color:var(--ink)}
 .acts button:active,.acts button.on{background:var(--accsoft);color:var(--acc)}
@@ -142,8 +146,9 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-we
 .hist button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:15px;text-align:left}
 .hist small{color:var(--mute);font-size:12px;white-space:nowrap}
 .sech{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin:16px 2px 8px;font-weight:700}
-.lg{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center;margin:6px 0}
-.lg i{width:22px;height:22px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.2)}
+.lg{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:center;margin:6px 0}
+.lg i{width:48px;height:30px;position:relative;display:block}
+.lg i b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 11px/1 system-ui,sans-serif;color:rgba(0,0,0,.5)}
 input[type=range]{width:100%;accent-color:var(--acc)}
 .prog{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:12px 0}.prog b{display:block;height:100%;background:var(--acc);width:0}
 .sr{padding:10px 2px;border-bottom:1px solid var(--line)}
@@ -202,33 +207,40 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <!-- evidenziatore: bordi sfrangiati nella carta (due spostamenti) + venature, cioè righe del feltro lungo il tratto (rumore stirato in orizzontale che modula la trasparenza); tre varianti -->
-  <filter id="hlv0" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.03 0.05" numOctaves="2" seed="3" result="n1"/>
-    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d1"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" result="n2"/>
-    <feDisplacementMap in="d1" in2="n2" scale="1.4" xChannelSelector="G" yChannelSelector="R" result="d2"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.007 0.5" numOctaves="2" seed="7" result="v"/>
-    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.15 0 0 0 0.28" result="va"/>
-    <feComposite in="d2" in2="va" operator="in"/>
+  <!-- evidenziatore a pastello a cera: bordi organici (uno spostamento ampio e uno fine), grana della carta (dove il rumore fine è basso il pastello non tocca: puntini chiari)
+       e venature orizzontali (rumore stirato lungo la riga); grana × venature modulano la trasparenza. Tre varianti, 5 ottave di rumore in tutto per tratto -->
+  <filter id="hlv0" x="-3%" y="-14%" width="106%" height="128%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.022 0.07" numOctaves="1" seed="3" result="n1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.5 1.1" numOctaves="2" seed="11" result="n2"/>
+    <feDisplacementMap in="d1" in2="n2" scale="2.2" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 4.2 0 -1.22" result="g"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.5" numOctaves="2" seed="7" result="v"/>
+    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.7 0 0 0 0.02" result="va"/>
+    <feComposite in="g" in2="va" operator="arithmetic" k1="1" result="m"/>
+    <feComposite in="d2" in2="m" operator="in"/>
   </filter>
-  <filter id="hlv1" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="5" result="n1"/>
-    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d1"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="17" result="n2"/>
-    <feDisplacementMap in="d1" in2="n2" scale="1.4" xChannelSelector="G" yChannelSelector="R" result="d2"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.009 0.45" numOctaves="2" seed="23" result="v"/>
-    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.15 0 0 0 0.28" result="va"/>
-    <feComposite in="d2" in2="va" operator="in"/>
+  <filter id="hlv1" x="-3%" y="-14%" width="106%" height="128%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.026 0.065" numOctaves="1" seed="5" result="n1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.55 1.05" numOctaves="2" seed="17" result="n2"/>
+    <feDisplacementMap in="d1" in2="n2" scale="2.2" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 4.2 0 -1.22" result="g"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.46" numOctaves="2" seed="23" result="v"/>
+    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.7 0 0 0 0.02" result="va"/>
+    <feComposite in="g" in2="va" operator="arithmetic" k1="1" result="m"/>
+    <feComposite in="d2" in2="m" operator="in"/>
   </filter>
-  <filter id="hlv2" x="-4%" y="-35%" width="108%" height="170%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.028 0.055" numOctaves="2" seed="9" result="n1"/>
-    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d1"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="29" result="n2"/>
-    <feDisplacementMap in="d1" in2="n2" scale="1.4" xChannelSelector="G" yChannelSelector="R" result="d2"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.55" numOctaves="2" seed="41" result="v"/>
-    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.15 0 0 0 0.28" result="va"/>
-    <feComposite in="d2" in2="va" operator="in"/>
+  <filter id="hlv2" x="-3%" y="-14%" width="106%" height="128%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02 0.075" numOctaves="1" seed="9" result="n1"/>
+    <feDisplacementMap in="SourceGraphic" in2="n1" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.48 1.15" numOctaves="2" seed="29" result="n2"/>
+    <feDisplacementMap in="d1" in2="n2" scale="2.2" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 4.2 0 -1.22" result="g"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.005 0.55" numOctaves="2" seed="41" result="v"/>
+    <feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.7 0 0 0 0.02" result="va"/>
+    <feComposite in="g" in2="va" operator="arithmetic" k1="1" result="m"/>
+    <feComposite in="d2" in2="m" operator="in"/>
   </filter>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
   <symbol id="i-type" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol>
@@ -416,18 +428,43 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.4';
-/* tinte pastello chiare. Il dato salva l'indice: i primi 12 restano al loro posto (stessa tinta, più chiara, così le evidenziazioni e la legenda non cambiano significato);
-   dal 12 in poi le tavolozze di riferimento dell'utente (dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
+const APP_VER = 'v 2.5';
+/* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
+   migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
   ['Cielo', '#B9DDFA'], ['Acqua', '#B6EDEB'], ['Menta', '#C0F0D1'], ['Pistacchio', '#D9F1AB'], ['Sabbia', '#F4E3BD'], ['Perla', '#DCDCE2'],
   ['Confetto', '#F8BFD6'], ['Celeste', '#CFE9FF'], ['Ghiaccio', '#E7F6FF'], ['Petalo', '#FFF1F7'], ['Carta da zucchero', '#B7C7E6'],
   ['Peonia', '#F5B2C6'], ['Cipria', '#FBE1EA'], ['Salvia', '#A7C7A8'], ['Brina', '#E6EFE6'], ['Bosco', '#567C5F'],
   ['Quarzo rosa', '#F3B7C8'], ['Fiocco', '#F8D7DF'], ['Avorio', '#F4EFE9'], ['Tortora', '#D8C9BF'], ['Visone', '#A89A92'],
-  ['Bouquet', '#F6B7CD'], ['Meringa', '#FFEEF4'], ['Giada', '#C2E5D8'], ['Vaniglia', '#F7F1C6'], ['Eucalipto', '#6E8B7A']];
-/* ordine in cui si mostrano (per famiglie: gialli, rosa, lilla e azzurri, verdi, neutri) */
-const CORD = [30, 0, 10, 1, 15, 28, 18, 23, 12, 27, 22, 17, 3, 2, 4, 5, 16, 14, 13, 6, 7, 29, 8, 9, 20, 19, 31, 21, 24, 25, 26, 11];
-const colDots = act => `<div class="cols"><button class="cdot x" data-act="${act}" data-i="-1" aria-label="Rimuovi evidenziazione">${ic('ban')}</button><div class="cscroll">${CORD.map(i => `<button class="cdot" data-act="${act}" data-i="${i}" style="background:${COLORS[i][1]}" aria-label="${COLORS[i][0]}"></button>`).join('')}</div></div>`;
+  ['Bouquet', '#F6B7CD'], ['Meringa', '#FFEEF4'], ['Giada', '#C2E5D8'], ['Vaniglia', '#F7F1C6'], ['Eucalipto', '#6E8B7A'],
+  ['Rosa Antico', '#E8BDC3'], ['Azzurro Polvere', '#B8D4E3'], ['Verde Menta', '#BFE0C9'], ['Giallo Paglierino', '#F2E9B4'], ['Lavanda', '#D6C6DF'], ['Albicocca', '#F4C9A1'],
+  ['Pesca Chiaro', '#F6D2B8'], ['Turchese Pastello', '#A8D5D8'], ['Verde Salvia', '#C3D4B3'], ['Terracotta Soft', '#E4AFA0'], ['Ocra Miele', '#EED09B'], ['Rosa Corallo', '#E5A8AC']];
+/* colori mostrati, nell'ordine dell'utente; il numero sul campione = posizione + 1 */
+const CORD = [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43];
+/* vecchia tinta (0–31) → tinta attuale più simile (per tono, poi chiarezza) */
+const OLDC = [35, 37, 41, 32, 36, 36, 33, 39, 34, 40, 42, 33, 32, 33, 33, 32, 33, 43, 32, 40, 34, 40, 43, 32, 38, 38, 41, 43, 32, 34, 35, 40];
+function migrateColors() {
+  let ch = false;
+  for (const k in D.hl) D.hl[k].forEach(r => { if (r[2] < OLDC.length) { r[2] = OLDC[r[2]]; ch = true; } });
+  const L = D.settings.legend || (D.settings.legend = {});
+  for (const k of Object.keys(L)) {
+    const i = +k; if (!(i < OLDC.length)) continue;
+    const t = (L[k] || '').trim(), j = OLDC[i], cur = (L[j] || '').trim();
+    if (t && !cur.split(' / ').includes(t)) L[j] = cur ? cur + ' / ' + t : t;
+    delete L[k]; ch = true;
+  }
+  return ch;
+}
+const cnum = i => CORD.indexOf(i) + 1;
+/* campione del selettore: lo stesso tratto di pastello del testo, in piccolo (fatto una volta e tenuto come testo) */
+const _sw = {};
+function swatch(i) {
+  if (_sw[i]) return _sw[i];
+  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 48 30'); s.setAttribute('class', 'sw'); s.setAttribute('aria-hidden', 'true');
+  inkStroke(s, 6, 5, 36, 20, 16, 26, COLORS[i][1], hash32('sw' + i));
+  return (_sw[i] = s.outerHTML);
+}
+const colDots = act => `<div class="cols"><button class="cdot x" data-act="${act}" data-i="-1" aria-label="Rimuovi evidenziazione">${ic('ban')}</button><div class="cscroll">${CORD.map(i => `<button class="cdot" data-act="${act}" data-i="${i}" aria-label="${cnum(i)} ${COLORS[i][0]}">${swatch(i)}<b>${cnum(i)}</b></button>`).join('')}</div></div>`;
 const S = { tab: 'read', bk: 42, ch: 3, sel: null, pick: null, extend: false };
 const words = t => (t || '').match(/\S+\s*/g) || [];
 const hkey = (bk, ch, v) => `${BID}|${bk}|${ch}|${v}`;
@@ -829,41 +866,46 @@ $('#text').addEventListener('touchstart', e => {
 }, { passive: false });
 document.addEventListener('touchend', dragEnd); document.addEventListener('touchcancel', dragEnd);
 
-/* ----- evidenziatore a pennarello (tratti SVG per riga) ----- */
+/* ----- evidenziatore a pastello a cera (tratti SVG per riga) ----- */
 const NS = 'http://www.w3.org/2000/svg';
 function hash32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-/* opacità secondo il colore: i chiari quasi pieni, i medi più velati (il tono resta pastello), gli scuri mai sotto 0,5 (restano distinti tra loro e il testo si legge) */
+/* opacità secondo il colore: i più chiari quasi pieni, i più carichi un po' velati, così il tono resta pastello e la carta traspare */
 const _inkA = {};
 function inkAlpha(c) {
   if (_inkA[c]) return _inkA[c];
   const n = parseInt(c.slice(1), 16), m = Math.min(n >> 16, n >> 8 & 255, n & 255) / 255;
-  return (_inkA[c] = Math.min(0.95, Math.max(0.5, 0.24 / Math.max(0.01, 1 - m))));
+  return (_inkA[c] = Math.min(0.92, Math.max(0.6, 0.25 / Math.max(0.01, 1 - m))));
 }
 function inkPath(svg, d, attrs) { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
 const ptsD = P => 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
-/* un tratto di pennarello a punta a scalpello: una sola passata per riga, estremità oblique, inchiostro più carico lungo i bordi e dove la punta si posa */
-function inkStroke(svg, x, y, w, h, fs, color, seed) {
-  const r = rng(seed), th = fs * (0.9 + r() * 0.08), cy = y + h * 0.535 + (r() - 0.5) * 1.2, top = cy - th / 2, bot = cy + th / 2;
-  const tilt = (r() - 0.5) * Math.min(2.4, 0.6 + w / 120), bow = (r() - 0.5) * Math.min(1.6, w / 160), slant = th * (0.16 + r() * 0.1);
-  const x0 = x - 2 - r() * 2.5, x1 = x + w + 1 + r() * 3, n = Math.max(2, Math.round((x1 - x0) / 16));
+/* un tratto di pastello a cera: una passata per riga, alta quasi quanto la riga (fra una riga e l'altra resta un filo di carta), estremità oblique e irregolari
+   (l'attacco più deciso, la fine che si assottiglia), una seconda passata più leggera che rende la densità non uniforme; grana e venature le fa il filtro */
+function inkStroke(svg, x, y, w, h, fs, lh, color, seed) {
+  const r = rng(seed), th = Math.min(lh * 0.8, fs * 1.45) * (0.95 + r() * 0.05), cy = y + h * 0.52 + (r() - 0.5) * 1.2, top = cy - th / 2, bot = cy + th / 2;
+  const tilt = (r() - 0.5) * Math.min(2.4, 0.5 + w / 130), bow = (r() - 0.5) * Math.min(1.6, w / 170), sl = th * (0.12 + r() * 0.12);
+  const x0 = x - 2.5 - r() * 2, x1 = x + w + 1.5 + r() * 2.5, n = Math.max(3, Math.round((x1 - x0) / 10));
+  const dy = t => tilt * (t - 0.5) + bow * Math.sin(Math.PI * t), J = v => (r() - 0.5) * v;
   const T = [], B = [];
   for (let k = 0; k <= n; k++) {
-    const t = k / n, xx = x0 + (x1 - x0) * t, dy = tilt * (t - 0.5) + bow * Math.sin(Math.PI * t);   /* la mano sale o scende un po' e fa una leggera curva */
-    T.push([xx + slant, top + dy + (r() - 0.5) * 0.6]);
-    B.push([xx, bot + dy * 0.8 + (r() - 0.5) * 0.6]);
+    const t = k / n, xx = x0 + (x1 - x0) * t, d = dy(t);
+    T.push([xx + sl, top + d + J(1.1)]);
+    B.push([xx, bot + d * 0.85 + J(1.1)]);
   }
+  /* estremità: un bordo obliquo spezzato; a destra la passata si assottiglia (la mano si alza) */
+  const end = (xa, xb, yt, yb, k, ag) => { const P = []; for (let q = 1; q < k; q++) { const u = q / k; P.push([xa + (xb - xa) * u + J(th * ag), yt + (yb - yt) * u]); } return P; };
+  const dR = dy(1), dL = dy(0), tip = th * (0.18 + r() * 0.12);
+  T[n] = [x1 + sl, top + dR + tip * 0.35]; B[n] = [x1 - tip * 0.4, bot + dR * 0.85 - tip * 0.25];
+  const right = end(T[n][0], B[n][0], T[n][1], B[n][1], 4, 0.16), left = end(B[0][0], T[0][0], B[0][1], T[0][1], 4, 0.12);
   const a = inkAlpha(color), g = document.createElementNS(NS, 'g'); g.setAttribute('filter', `url(#hlv${seed % 3})`);
-  inkPath(g, ptsD(T.concat(B.slice().reverse())) + 'Z', { fill: color, 'fill-opacity': (a * (0.95 + r() * 0.05)).toFixed(2) });
-  /* bordi lunghi: l'inchiostro si raccoglie dove il feltro finisce */
-  const eo = (0.3 + a * 0.18).toFixed(2), ew = (fs * 0.07).toFixed(1);
-  inkPath(g, ptsD(T), { fill: 'none', stroke: color, 'stroke-opacity': eo, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-  inkPath(g, ptsD(B), { fill: 'none', stroke: color, 'stroke-opacity': eo, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-  /* attacco: la punta appoggiata lascia una banda obliqua più carica; in fondo, al sollevarsi, una più leggera */
-  const cap = (xa, wd, op) => { const t0 = top + tilt * ((xa - x0) / (x1 - x0) - 0.5), b0 = bot + tilt * ((xa - x0) / (x1 - x0) - 0.5) * 0.8;
-    inkPath(g, ptsD([[xa + slant, t0], [xa + slant + wd, t0], [xa + wd, b0], [xa, b0]]) + 'Z', { fill: color, 'fill-opacity': op }); };
-  cap(x0, th * (0.22 + r() * 0.12), (0.2 + a * 0.12).toFixed(2));
-  cap(x1 - th * 0.16, th * 0.16, (0.1 + a * 0.08).toFixed(2));
+  inkPath(g, ptsD(T.concat(right, B.slice().reverse(), left)) + 'Z', { fill: color, 'fill-opacity': (a * (0.9 + r() * 0.08)).toFixed(2) });
+  /* seconda passata: una fascia più stretta e leggera su un tratto della riga, dove la mano ha premuto di più */
+  if (w > fs * 1.5) {
+    const ua = r() * 0.3, ub = 1 - r() * 0.3, o = J(th * 0.3), hh = th * (0.42 + r() * 0.18), m = 3, P = [], Q = [];
+    for (let k = 0; k <= m; k++) { const t = ua + (ub - ua) * k / m, xx = x0 + (x1 - x0) * t, d = dy(t) + o;
+      P.push([xx + sl * 0.6, cy - hh / 2 + d + J(1.4)]); Q.push([xx, cy + hh / 2 + d + J(1.4)]); }
+    inkPath(g, ptsD(P.concat(Q.reverse())) + 'Z', { fill: color, 'fill-opacity': (0.16 + r() * 0.12).toFixed(2) });
+  }
   svg.appendChild(g);
 }
 /* le parole di una stessa evidenziazione sulla stessa riga diventano un solo tratto (non uno per parola) */
@@ -883,9 +925,10 @@ function drawInk(box) {
   const old = box.querySelector(':scope > svg.ink'); if (old) old.remove();
   const marks = box.querySelectorAll('mark.hr'); if (!marks.length || !box.offsetParent) return;
   const b = box.getBoundingClientRect(), svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ink'); svg.setAttribute('aria-hidden', 'true');
+  const cs = getComputedStyle(box), fs0 = parseFloat(cs.fontSize) || 20, lh = parseFloat(cs.lineHeight) || fs0 * 1.7;   /* tutte le evidenziazioni di un blocco hanno lo stesso carattere: si misura una volta */
   marks.forEach(m => {
-    const fs = parseFloat(getComputedStyle(m).fontSize) || 20, c = m.dataset.c || '#FCF2A9';
-    for (const l of inkLines(m, b, fs)) inkStroke(svg, l.x, l.y, l.w, l.h, fs, c, hash32(c + Math.round(l.x) + ':' + Math.round(l.y)));
+    const c = m.dataset.c || '#F2E9B4';
+    for (const l of inkLines(m, b, fs0)) inkStroke(svg, l.x, l.y, l.w, l.h, fs0, lh, c, hash32(c + Math.round(l.x) + ':' + Math.round(l.y)));
   });
   box.appendChild(svg);
 }
@@ -1021,7 +1064,7 @@ function renderMe() {
     const all = hlItems(), cnt = {}; all.forEach(i => cnt[i.c] = (cnt[i.c] || 0) + 1);
     const items = M.color < 0 ? all : all.filter(i => i.c === M.color), pos = new Map(all.map((x, i) => [x, i]));
     h += `<div class="chips"><button class="chip ${M.color < 0 ? 'on' : ''}" data-act="mecolor" data-i="-1">Tutti · ${all.length}</button>${CORD.map(i => cnt[i] ? `<button class="chip ${M.color === i ? 'on' : ''}" data-act="mecolor" data-i="${i}"><i style="background:${COLORS[i][1]}"></i>${esc(legendOf(i))} · ${cnt[i]}</button>` : '').join('')}<button class="chip" data-act="legend">${ic('pen')} Legenda</button></div>`;
-    if (M.legend) h += `<div class="card"><div class="mut" style="margin-bottom:6px">Dai un significato ai colori (es. giallo = promesse). Si salva da solo.</div>${CORD.map(i => `<div class="lg"><i style="background:${COLORS[i][1]}"></i><input type="text" data-leg="${i}" value="${esc(D.settings.legend[i] || '')}" placeholder="${COLORS[i][0]}"></div>`).join('')}</div>`;
+    if (M.legend) h += `<div class="card"><div class="mut" style="margin-bottom:6px">Dai un significato ai colori (es. giallo = promesse). Si salva da solo.</div>${CORD.map(i => `<div class="lg"><i>${swatch(i)}<b>${cnum(i)}</b></i><input type="text" data-leg="${i}" value="${esc(D.settings.legend[i] || '')}" placeholder="${COLORS[i][0]}"></div>`).join('')}</div>`;
     if (!BID) h += `<div class="empty">Installa una Bibbia per vedere le evidenziazioni.</div>`;
     else if (!items.length) h += `<div class="empty"><h2>Nessuna evidenziazione</h2>Nel testo tocca un versetto, oppure tieni premuto su una parola e trascina per scegliere dove iniziare e finire, poi scegli un colore.<br><br><span class="mut">Le evidenziazioni sono legate alla versione attiva (${esc(bibleName())}).</span></div>`;
     else h += items.slice(0, M.n).map((it, i) => `<div class="card tap" data-act="hlitem" data-i="${pos.get(it)}"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${COLORS[it.c][1]};border:1px solid rgba(0,0,0,.2);display:inline-block"></i><span class="ref">${esc(refLabel(itemRef(it)))}</span><span class="mut">${esc(legendOf(it.c))}</span></div><div class="hl-q">${hlQuote(it)}</div></div>`).join('') + (items.length > M.n ? `<div class="pad"><button class="btn sec block" data-act="mehlmore">Mostra altre evidenziazioni (${items.length - M.n})</button></div>` : '');
@@ -1082,7 +1125,7 @@ ACT.bkimp = async el => {
   const f = await pickFile('.json,application/json'); if (!f) return;
   try {
     const j = JSON.parse(f.text); if (j.app !== 'laparola') throw 0;
-    Object.assign(D, { hl: j.data.hl || {}, notes: j.data.notes || [], marks: j.data.marks || {}, sermons: j.data.sermons || [] }); D.settings.legend = j.data.legend || {};
+    Object.assign(D, { hl: j.data.hl || {}, notes: j.data.notes || [], marks: j.data.marks || {}, sermons: j.data.sermons || [] }); D.settings.legend = j.data.legend || {}; migrateColors();
     C = j.comms || { list: [] }; save(); saveC(); renderAll(); toast('Backup ripristinato');
   } catch (e) { toast('File di backup non valido'); }
 };
@@ -1698,7 +1741,7 @@ document.addEventListener('click', e => {
 (async function boot() {
   await KV.init();
   const d = await KV.get('data');
-  if (d) { D = Object.assign(D, d); D.settings = Object.assign({ size: 19, theme: 'carta', bible: null, last: { bk: 42, ch: 3 }, legend: {} }, d.settings || {}); }
+  if (d) { D = Object.assign(D, d); D.settings = Object.assign({ size: 19, theme: 'carta', bible: null, last: { bk: 42, ch: 3 }, legend: {} }, d.settings || {}); if (migrateColors()) save(); }
   migrateLegacy();
   history.replaceState({ l: 0 }, '');
   if (D.settings.bible) await loadBible(D.settings.bible);
