@@ -22,8 +22,13 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .vh h1{font-size:18px;margin:0;flex:1;font-weight:650}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;height:40px;border-radius:12px;padding:0 8px}
 .ib:active{background:var(--accsoft)}
-.refbtn{font-size:19px;font-weight:700;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;flex:1;justify-content:flex-start}
-.refbtn small{font-weight:500;color:var(--mute);font-size:13px}
+.refbtn{font-size:19px;font-weight:700;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;flex:1;justify-content:flex-start;min-width:0;overflow:hidden;white-space:nowrap}
+.refbtn small{font-weight:500;color:var(--mute);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.refbtn .rn{flex:none}
+/* frecce del capitolo nella barra in alto: sempre a portata di mano */
+.chs{min-width:36px;padding:0 4px;flex:none}
+.chs svg.i{width:24px;height:24px}
+.chs:disabled{opacity:.3}
 .sp{flex:1}
 /* testo biblico */
 #text{position:relative;font-family:var(--serif);font-size:calc(var(--fs) * 1.1);line-height:1.72;padding:18px 20px 40px;-webkit-user-select:text;user-select:text;text-align:left;hyphens:auto;text-shadow:0 0 .5px rgba(30,20,10,.32);-webkit-font-smoothing:antialiased}
@@ -184,7 +189,9 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
 <div id="app">
   <section id="v-read" class="view on">
     <div class="vh">
+      <button class="ib chs" data-act="prevch" id="pvbtn" aria-label="Capitolo precedente"><svg class="i"><use href="#i-left"/></svg></button>
       <button class="refbtn" data-act="picker" id="refbtn"></button>
+      <button class="ib chs" data-act="nextch" id="nxbtn" aria-label="Capitolo successivo"><svg class="i"><use href="#i-right"/></svg></button>
       <button class="ib" data-act="search" aria-label="Cerca"><svg class="i"><use href="#i-search"/></svg></button>
       <button class="ib" data-act="aa" aria-label="Aspetto"><svg class="i"><use href="#i-type"/></svg></button>
     </div>
@@ -428,7 +435,7 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.5';
+const APP_VER = 'v 2.6';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -529,15 +536,17 @@ function verseHTML(bk, ch, v, t, nts) {
 function renderReader() {
   const box = $('#text'), bk = S.bk, ch = S.ch;
   DX = null;   /* il testo cambia: gli indici di elementi e posizioni si rifanno al primo uso */
-  $('#refbtn').innerHTML = `${esc(BOOKS[bk].n)} ${ch} ${ic('down')}${BID ? `<small>${esc(bibleName())}</small>` : ''}`;
+  $('#refbtn').innerHTML = `<span class="rn">${esc(BOOKS[bk].n)} ${ch}</span>${ic('down')}${BID ? `<small>${esc(bibleName())}</small>` : ''}`;
   if (!BIBLE) {
     box.innerHTML = `<div class="empty" style="font-family:system-ui"><h2>Installa una Bibbia</h2>Scarica la <b>Riveduta 2020</b> (richiede internet una volta sola, poi funziona offline) oppure importa il tuo file, per esempio la <b>Nuova Riveduta 2006</b>.<div style="display:grid;gap:10px;margin-top:18px"><button class="btn" data-act="dlrived">${ic('down2')} Scarica Riveduta 2020</button><button class="btn sec" data-act="impbible">${ic('up2')} Importa file (JSON o testo)</button></div></div>`;
-    $('#chnav').innerHTML = ''; return;
+    $('#chnav').innerHTML = ''; $('#pvbtn').disabled = $('#nxbtn').disabled = true; return;
   }
   const vs = (BIBLE[bk].chapters[ch - 1]) || [];
   const nts = D.notes.filter(n => n.bk === bk && n.ch === ch);
   box.innerHTML = vs.length ? vs.map((t, i) => verseHTML(bk, ch, i + 1, t, nts)).join('') : `<div class="empty" style="font-family:system-ui">Questo capitolo non è presente nella versione installata.</div>`;
   const pv = prevCh(), nx = nextCh();
+  $('#pvbtn').disabled = !pv; $('#nxbtn').disabled = !nx;
+  requestAnimationFrame(() => { const s = $('#refbtn small'); if (s && s.scrollWidth > s.clientWidth && s.clientWidth < 56) s.style.display = 'none'; });   /* nome della versione troppo tagliato: meglio nasconderlo */
   $('#chnav').innerHTML = `<button data-act="prevch" ${pv ? '' : 'disabled'}>${ic('left')} Precedente</button><button data-act="nextch" ${nx ? '' : 'disabled'}>Successivo ${ic('right')}</button>`;
   paintSel(); inkSoon();
 }
