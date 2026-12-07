@@ -49,9 +49,11 @@ svg.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:non
 .selh{position:absolute;width:48px;height:54px;margin-left:-24px;z-index:6;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;left:0;top:0;visibility:hidden}
 .selh i{position:absolute;left:50%;top:0;width:3px;height:9px;margin-left:-1.5px;background:var(--acc)}
 .selh b{position:absolute;left:50%;top:7px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--acc);box-shadow:0 1px 5px rgba(0,0,0,.4);border:2px solid #fff}
-.ni{display:inline-flex;vertical-align:-3px;margin:0 2px 0 5px;width:24px;height:24px;border-radius:7px;background:var(--accsoft);color:var(--acc);align-items:center;justify-content:center;position:relative}
-.ni svg{width:15px;height:15px}
-.ni b{position:absolute;top:-5px;right:-5px;background:var(--acc);color:#fff;border-radius:8px;font:700 10px system-ui;padding:0 4px;line-height:14px}
+/* icona della nota: pieno blu inchiostro (come la scrittura delle note), ben visibile nel testo; 28px stanno nell'interlinea, la riga non si allarga */
+.ni{display:inline-flex;vertical-align:-6px;margin:0 3px 0 6px;width:28px;height:28px;border-radius:9px;background:var(--pen);color:var(--card);align-items:center;justify-content:center;position:relative;z-index:3;box-shadow:0 0 0 2px var(--card),0 2px 6px rgba(20,30,70,.45)}
+.ni svg{width:18px;height:18px;stroke-width:2.4}
+.ni:active{transform:scale(.92)}
+.ni b{position:absolute;top:-7px;right:-7px;background:var(--acc);color:#fff;border-radius:9px;font:700 11px system-ui;padding:0 5px;line-height:16px;box-shadow:0 0 0 2px var(--card)}
 #chnav{display:flex;gap:10px;padding:0 16px 30px}
 #chnav button{flex:1;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600}
 .empty{padding:34px 22px;text-align:center;color:var(--mute);line-height:1.6}
@@ -435,7 +437,7 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.6';
+const APP_VER = 'v 2.7';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
