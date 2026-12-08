@@ -437,7 +437,7 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.7';
+const APP_VER = 'v 2.8';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -730,23 +730,25 @@ function showSheet() {
   $('#shpad').style.height = Math.max(0, sh.offsetHeight - 10) + 'px';   /* spazio sotto il testo: un elemento a parte, così non si rifà il layout di tutto il capitolo */
 }
 function applyColor(ci) {
-  const bk = S.bk, ch = S.ch, touched = targets().map(t => t.v);
+  const bk = S.bk, ch = S.ch, touched = targets().map(t => t.v), now = Date.now();
   targets().forEach(t => {
-    const k = hkey(bk, ch, t.v), runs = paintRuns(D.hl[k] || [], t.ws, t.we, ci < 0 ? null : ci);
+    const k = hkey(bk, ch, t.v), runs = paintRuns(D.hl[k] || [], t.ws, t.we, ci < 0 ? null : ci, now);
     if (runs.length) D.hl[k] = runs; else delete D.hl[k];
   });
   save(); clearSel(); patchVerses(touched); toast(ci < 0 ? 'Evidenziazione rimossa' : 'Evidenziato · visibile in Personale');
 }
-function paintRuns(runs, ws, we, ci) {
+/* una sottolineatura = [prima parola, ultima parola, colore, data]; la data (ms) manca in quelle fatte prima della v 2.8 */
+const hrun = (a, b, c, t) => t ? [a, b, c, t] : [a, b, c];
+function paintRuns(runs, ws, we, ci, t) {
   const out = [];
-  for (const [a, b, c] of runs) {
-    if (b < ws || a > we) { out.push([a, b, c]); continue; }
-    if (a < ws) out.push([a, ws - 1, c]);
-    if (b > we) out.push([we + 1, b, c]);
+  for (const [a, b, c, d] of runs) {
+    if (b < ws || a > we) { out.push(hrun(a, b, c, d)); continue; }
+    if (a < ws) out.push(hrun(a, ws - 1, c, d));
+    if (b > we) out.push(hrun(we + 1, b, c, d));
   }
-  if (ci != null) out.push([ws, we, ci]);
+  if (ci != null) out.push(hrun(ws, we, ci, t || Date.now()));
   out.sort((x, y) => x[0] - y[0]);
-  const m = []; for (const r of out) { const l = m[m.length - 1]; if (l && l[2] === r[2] && l[1] + 1 >= r[0]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }
+  const m = []; for (const r of out) { const l = m[m.length - 1]; if (l && l[2] === r[2] && l[1] + 1 >= r[0]) { l[1] = Math.max(l[1], r[1]); const d = Math.max(l[3] || 0, r[3] || 0); if (d) l[3] = d; } else m.push(r.slice()); }
   return m;
 }
 function selPlainText() {
@@ -769,7 +771,8 @@ function openNoteLayer(ctx) {
   }, { ctx });
 }
 ACT.note = el => {
-  const ids = el.dataset.ids.split(',');
+  const ids = el.dataset.ids.split(','), tsOf = id => (D.notes.find(x => x.id === id) || {}).ts || 0;
+  ids.sort((a, b) => tsOf(b) - tsOf(a));
   if (ids.length === 1) return openNoteLayer({ id: ids[0] });
   openLayer('sheet', () => `<h2 class="t">Note su questo versetto</h2>${ids.map(id => { const n = D.notes.find(x => x.id === id); return n ? `<div class="sr" data-act="noteopen" data-id="${id}"><span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span><div class="clamp">${esc(n.text)}</div></div>` : ''; }).join('')}`);
 };
@@ -1049,17 +1052,19 @@ function hlItems() {
   if (!BID) return items;
   Object.keys(D.hl).filter(k => k.startsWith(BID + '|')).forEach(k => {
     const [, bk, ch, v] = k.split('|').map((x, i) => i ? +x : x), n = words(verseTxt(bk, ch, v)).length;
-    D.hl[k].forEach(([a, b, c]) => items.push({ bk, ch, v, ws: a, we: Math.min(b, n - 1), c, whole: a === 0 && b >= n - 1 }));
+    D.hl[k].forEach(([a, b, c, t]) => items.push({ bk, ch, v, ws: a, we: Math.min(b, n - 1), c, t: t || 0, whole: a === 0 && b >= n - 1 }));
   });
   items.sort((x, y) => x.bk - y.bk || x.ch - y.ch || x.v - y.v || x.ws - y.ws);
   const out = [];
   for (const it of items) {
     const l = out[out.length - 1];
-    if (l && it.whole && l.whole && l.c === it.c && l.bk === it.bk && l.ch === it.ch && l.parts[l.parts.length - 1].v + 1 === it.v) l.parts.push(it);
-    else out.push({ bk: it.bk, ch: it.ch, c: it.c, whole: it.whole, parts: [it] });
+    if (l && it.whole && l.whole && l.c === it.c && l.bk === it.bk && l.ch === it.ch && l.parts[l.parts.length - 1].v + 1 === it.v && sameDay(l.t, it.t)) { l.parts.push(it); l.t = Math.max(l.t, it.t); }
+    else out.push({ bk: it.bk, ch: it.ch, c: it.c, t: it.t, whole: it.whole, parts: [it] });
   }
-  return out;
+  return out.sort((x, y) => y.t - x.t);   /* dalla più recente; quelle senza data (prima della v 2.8) in fondo, in ordine biblico */
 }
+const sameDay = (a, b) => !a && !b || !!a && !!b && new Date(a).toDateString() === new Date(b).toDateString();
+const markTs = k => typeof D.marks[k] === 'number' ? D.marks[k] : 0;
 const itemRef = it => rr(it.bk, it.ch, it.parts[0].v, it.parts[it.parts.length - 1].v);
 function hlQuote(it) {
   return it.parts.map(p => {
@@ -1078,16 +1083,16 @@ function renderMe() {
     if (M.legend) h += `<div class="card"><div class="mut" style="margin-bottom:6px">Dai un significato ai colori (es. giallo = promesse). Si salva da solo.</div>${CORD.map(i => `<div class="lg"><i>${swatch(i)}<b>${cnum(i)}</b></i><input type="text" data-leg="${i}" value="${esc(D.settings.legend[i] || '')}" placeholder="${COLORS[i][0]}"></div>`).join('')}</div>`;
     if (!BID) h += `<div class="empty">Installa una Bibbia per vedere le evidenziazioni.</div>`;
     else if (!items.length) h += `<div class="empty"><h2>Nessuna evidenziazione</h2>Nel testo tocca un versetto, oppure tieni premuto su una parola e trascina per scegliere dove iniziare e finire, poi scegli un colore.<br><br><span class="mut">Le evidenziazioni sono legate alla versione attiva (${esc(bibleName())}).</span></div>`;
-    else h += items.slice(0, M.n).map((it, i) => `<div class="card tap" data-act="hlitem" data-i="${pos.get(it)}"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${COLORS[it.c][1]};border:1px solid rgba(0,0,0,.2);display:inline-block"></i><span class="ref">${esc(refLabel(itemRef(it)))}</span><span class="mut">${esc(legendOf(it.c))}</span></div><div class="hl-q">${hlQuote(it)}</div></div>`).join('') + (items.length > M.n ? `<div class="pad"><button class="btn sec block" data-act="mehlmore">Mostra altre evidenziazioni (${items.length - M.n})</button></div>` : '');
+    else h += items.slice(0, M.n).map((it, i) => `<div class="card tap" data-act="hlitem" data-i="${pos.get(it)}"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${COLORS[it.c][1]};border:1px solid rgba(0,0,0,.2);display:inline-block"></i><span class="ref">${esc(refLabel(itemRef(it)))}</span><span class="mut">${esc(legendOf(it.c))}</span>${it.t ? `<span class="sp"></span><span class="mut">${fmtDate(it.t)}</span>` : ''}</div><div class="hl-q">${hlQuote(it)}</div></div>`).join('') + (items.length > M.n ? `<div class="pad"><button class="btn sec block" data-act="mehlmore">Mostra altre evidenziazioni (${items.length - M.n})</button></div>` : '');
     me._all = all;
   }
   if (M.sub === 'notes') {
-    const ns = [...D.notes].sort((a, b) => a.bk - b.bk || a.ch - b.ch || a.v1 - b.v1);
+    const ns = [...D.notes].sort((a, b) => (b.ts || 0) - (a.ts || 0) || a.bk - b.bk || a.ch - b.ch || a.v1 - b.v1);
     h += ns.length ? ns.map(n => `<div class="card tap" data-act="mynote" data-id="${n.id}"><div class="row"><span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span><span class="sp"></span><span class="mut">${fmtDate(n.ts)}</span></div><div class="clamp" style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div></div>`).join('') : `<div class="empty"><h2>Nessuna nota</h2>Seleziona uno o più versetti e tocca «Nota»: comparirà un’icona accanto al testo.</div>`;
   }
   if (M.sub === 'marks') {
-    const ks = Object.keys(D.marks).map(k => k.split('.').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-    h += ks.length ? ks.map(([b, c, v]) => `<div class="card tap" data-act="gov" data-bk="${b}" data-c="${c}" data-v="${v}"><div class="row"><span class="ref">${esc(refLabel(rr(b, c, v)))}</span><span class="sp"></span><button class="ib" data-act="markdel" data-k="${b}.${c}.${v}" aria-label="Rimuovi">${ic('x')}</button></div><div class="clamp" style="font-family:var(--serif)">${esc(verseTxt(b, c, v))}</div></div>`).join('') : `<div class="empty"><h2>Nessun segnalibro</h2>Seleziona un versetto e tocca «Segnalibro».</div>`;
+    const ks = Object.keys(D.marks).map(k => [...k.split('.').map(Number), markTs(k)]).sort((a, b) => b[3] - a[3] || a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    h += ks.length ? ks.map(([b, c, v, t]) => `<div class="card tap" data-act="gov" data-bk="${b}" data-c="${c}" data-v="${v}"><div class="row"><span class="ref">${esc(refLabel(rr(b, c, v)))}</span><span class="sp"></span>${t ? `<span class="mut">${fmtDate(t)}</span>` : ''}<button class="ib" data-act="markdel" data-k="${b}.${c}.${v}" aria-label="Rimuovi">${ic('x')}</button></div><div class="clamp" style="font-family:var(--serif)">${esc(verseTxt(b, c, v))}</div></div>`).join('') : `<div class="empty"><h2>Nessun segnalibro</h2>Seleziona un versetto e tocca «Segnalibro».</div>`;
   }
   if (M.sub === 'data') {
     h += `<div class="sech" style="padding:0 14px">Versioni della Bibbia</div>` + (D.bibles.length ? D.bibles.map(b => `<div class="card"><div class="row"><b style="flex:1">${esc(b.name)}</b>${b.id === BID ? '<span class="badge">attiva</span>' : `<button class="btn sec sm" data-act="bact" data-id="${b.id}">Attiva</button>`}<button class="ib" data-act="bdel" data-id="${b.id}" aria-label="Elimina">${ic('trash')}</button></div></div>`).join('') : '<div class="empty" style="padding:10px">Nessuna versione installata.</div>') +
@@ -1120,7 +1125,7 @@ ACT.hlitem = el => {
 };
 ACT.hlcolor = (el, e, d) => {
   const it = d.ctx.it, ci = +el.dataset.i;
-  it.parts.forEach(p => { const k = hkey(it.bk, it.ch, p.v), runs = paintRuns(D.hl[k] || [], p.ws, p.we, ci < 0 ? null : ci); if (runs.length) D.hl[k] = runs; else delete D.hl[k]; });
+  it.parts.forEach(p => { const k = hkey(it.bk, it.ch, p.v), runs = paintRuns(D.hl[k] || [], p.ws, p.we, ci < 0 ? null : ci, it.t); if (runs.length) D.hl[k] = runs; else delete D.hl[k]; });
   save(); closeTop(); renderMe(); renderReader();
 };
 ACT.bact = async el => { await loadBible(el.dataset.id); save(); clearSel(); S.ch = Math.min(S.ch, nCh(S.bk) || 1); renderAll(); toast('Versione attivata'); };
