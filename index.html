@@ -437,7 +437,7 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.8';
+const APP_VER = 'v 2.9';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -766,8 +766,8 @@ function openNoteLayer(ctx) {
     const c = d.ctx, n = c.id ? D.notes.find(x => x.id === c.id) : null, ref = n ? rr(n.bk, n.ch, n.v1, n.v2) : c.ref;
     let q = ''; for (let v = ref.v1; v <= Math.min(ref.v2, ref.v1 + 5); v++) q += `<sup>${v}</sup>${esc(verseTxt(ref.bk, ref.c1, v))} `;
     const quote = `<div class="vquote" style="font-size:15px">${q}${ref.v2 - ref.v1 > 5 ? '…' : ''}</div>`;
-    if (c.editing || !n) return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota</h2>${quote}<textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota…" autofocus>${esc(n ? n.text : '')}</textarea><div class="row" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="${n ? 'noteview' : 'close'}">Annulla</button></div>`;
-    return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w" style="margin-top:14px"><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
+    if (c.editing || !n) return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota</h2>${quote}<textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota…" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n ? 'noteview' : 'close'}">Annulla</button></div>`;
+    return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w" style="margin-top:14px"><button class="btn" data-act="noteser">${ic('file')} Nel sermone</button><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
   }, { ctx });
 }
 ACT.note = el => {
@@ -785,12 +785,21 @@ ACT.noteedit = (el, e, d) => { d.ctx.editing = true; refreshLayer(d); };
 ACT.noteview = (el, e, d) => { d.ctx.editing = false; refreshLayer(d); };
 ACT.notesave = (el, e, d) => {
   const text = $('#noteTx', d).value.trim(); if (!text) return toast('La nota è vuota');
-  const isNew = !d.ctx.id;
-  if (!isNew) { const n = D.notes.find(x => x.id === d.ctx.id); n.text = text; n.ts = Date.now(); }
-  else { const r = d.ctx.ref; D.notes.push({ id: uid(), bk: r.bk, ch: r.c1, v1: r.v1, v2: r.v2, text, ts: Date.now() }); }
-  save(); clearSel(); renderReader(); if (S.tab === 'me') renderMe(); toast('Nota salvata');
+  const isNew = !d.ctx.id, toSer = el && el.dataset.ser === '1';
+  let id = d.ctx.id;
+  if (!isNew) { const n = D.notes.find(x => x.id === id); n.text = text; n.ts = Date.now(); }
+  else { const r = d.ctx.ref; id = uid(); D.notes.push({ id, bk: r.bk, ch: r.c1, v1: r.v1, v2: r.v2, text, ts: Date.now() }); }
+  save(); clearSel(); renderReader(); if (S.tab === 'me') renderMe(); if (!toSer) toast('Nota salvata');
   if (isNew) closeTop(); else { d.ctx.editing = false; refreshLayer(d); }
+  /* «Salva e porta nel sermone»: subito la scelta del sermone e del punto */
+  if (toSer) setTimeout(() => noteToSermon(id), isNew ? 80 : 0);
 };
+/* la nota diventa testo di un punto del sermone, con il suo versetto (mostrato per intero nel sermone) */
+function noteToSermon(id) {
+  const n = D.notes.find(x => x.id === id); if (!n) return;
+  openToSermon({ refs: [rr(n.bk, n.ch, n.v1, n.v2)], note: id });
+}
+ACT.noteser = (el, e, d) => noteToSermon(d.ctx.id);
 ACT.notedel = (el, e, d) => { if (!confirmed(el, 'Sicuro?')) return; D.notes = D.notes.filter(x => x.id !== d.ctx.id); save(); closeTop(); renderReader(); if (S.tab === 'me') renderMe(); setTimeout(refreshTop, 80); };
 ACT.notegoto = el => goto(+el.dataset.bk, +el.dataset.c, +el.dataset.v);
 
@@ -1158,7 +1167,7 @@ ACT.sernew = () => openLayer('sheet', () => `<h2 class="t">Nuovo sermone</h2><la
 function newSermon(title) { const s = { id: uid(), title: title || 'Senza titolo', created: Date.now(), updated: Date.now(), points: [] }; D.sermons.push(s); save(); return s; }
 ACT.sercreate = (el, e, d) => { const s = newSermon($('#sntitle', d).value.trim()); closeTop(); renderSermons(); setTimeout(() => openSermon(s.id), 80); };
 ACT.seropen = el => openSermon(el.dataset.id);
-function openSermon(id) { openLayer('page', sermonFn, { ctx: { id, predica: false, texts: true, edit: null, title: false } }); }
+function openSermon(id) { return openLayer('page', sermonFn, { ctx: { id, predica: false, texts: true, edit: null, title: false } }); }
 function vquote(r) {
   let h = '';
   for (let c = r.c1; c <= r.c2; c++) { const max = nCh(r.bk) ? (BIBLE[r.bk].chapters[c - 1] || []).length : 0; const a = c === r.c1 ? r.v1 : 1, b = Math.min(c === r.c2 ? r.v2 : 999, max); for (let v = a; v <= b; v++) h += `<sup>${v}</sup>${esc(verseTxt(r.bk, c, v))} `; }
@@ -1243,24 +1252,36 @@ function askRef(cb) {
 ACT.askok = (el, e, d) => { const r = parseRef($('#askr', d).value); if (!r) return toast('Riferimento non riconosciuto'); const cb = d.ctx.cb; closeTop(); setTimeout(() => cb(r), 50); };
 
 /* dal testo al sermone */
-ACT.tosermon = () => {
-  const refs = selRefs();
-  openLayer('sheet', d => {
-    const c = d.ctx;
-    if (c.step === 'point') { const s = SER(c.sid); return `<h2 class="t">Aggiungi a «${esc(s.title)}»</h2><div class="mut" style="margin-bottom:8px">${esc(c.refs.map(refLabel).join(' · '))}</div><div class="sr" data-act="topt" data-pid=""><b>${ic('plus')} Nuovo punto</b></div>${s.points.map((p, i) => `<div class="sr" data-act="topt" data-pid="${p.id}"><b>Punto ${i + 1}</b> <span class="mut">${esc((p.text || (p.verses[0] ? refLabel(p.verses[0]) : '')).slice(0, 60))}</span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="tosback">${ic('left')} Altro sermone</button></div>`; }
+ACT.tosermon = () => openToSermon({ refs: selRefs() });
+/* scelta del sermone e poi del punto; ctx: { refs, note? } — con una nota il suo testo va nel punto insieme al versetto */
+function openToSermon(ctx) {
+  return openLayer('sheet', d => {
+    const c = d.ctx, n = c.note ? D.notes.find(x => x.id === c.note) : null;
+    const what = `<div class="mut" style="margin-bottom:8px">${esc(c.refs.map(refLabel).join(' · '))}${n ? ` · nota «${esc(n.text.replace(/\s+/g, ' ').slice(0, 70))}${n.text.length > 70 ? '…' : ''}»` : ''}</div>`;
+    if (c.step === 'point') { const s = SER(c.sid); return `<h2 class="t">Aggiungi a «${esc(s.title)}»</h2>${what}<div class="sr" data-act="topt" data-pid=""><b>${ic('plus')} Nuovo punto</b></div>${s.points.map((p, i) => `<div class="sr" data-act="topt" data-pid="${p.id}"><b>Punto ${i + 1}</b> <span class="mut">${esc((p.text || (p.verses[0] ? refLabel(p.verses[0]) : '')).slice(0, 60))}</span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="tosback">${ic('left')} Altro sermone</button></div>`; }
     const list = [...D.sermons].sort((a, b) => b.updated - a.updated);
-    return `<h2 class="t">Trasferisci nel sermone</h2><div class="mut" style="margin-bottom:8px">${esc(c.refs.map(refLabel).join(' · '))}</div>${list.map(s => `<div class="sr" data-act="tosser" data-id="${s.id}"><b>${esc(s.title)}</b> <span class="mut">· ${s.points.length} punti</span></div>`).join('')}<label class="l">Oppure crea un nuovo sermone</label><div class="row"><input type="text" id="tsnew" placeholder="Titolo del sermone"><button class="btn" data-act="tosnew">${ic('plus')}</button></div>`;
-  }, { ctx: { refs, step: 'sermon' } });
-};
+    return `<h2 class="t">${n ? 'Nota nel sermone' : 'Trasferisci nel sermone'}</h2>${what}${list.map(s => `<div class="sr" data-act="tosser" data-id="${s.id}"><b>${esc(s.title)}</b> <span class="mut">· ${s.points.length} punti</span></div>`).join('')}<label class="l">Oppure crea un nuovo sermone</label><div class="row"><input type="text" id="tsnew" placeholder="Titolo del sermone"><button class="btn" data-act="tosnew">${ic('plus')}</button></div>`;
+  }, { ctx: Object.assign({ step: 'sermon' }, ctx) });
+}
 ACT.tosser = (el, e, d) => { d.ctx.step = 'point'; d.ctx.sid = el.dataset.id; refreshLayer(d); };
 ACT.tosback = (el, e, d) => { d.ctx.step = 'sermon'; refreshLayer(d); };
 ACT.tosnew = (el, e, d) => { const s = newSermon($('#tsnew', d).value.trim()); d.ctx.sid = s.id; d.ctx.step = 'point'; refreshLayer(d); };
 ACT.topt = (el, e, d) => {
-  const s = SER(d.ctx.sid), pid = el.dataset.pid; let p;
+  const s = SER(d.ctx.sid), pid = el.dataset.pid, nt = d.ctx.note ? D.notes.find(x => x.id === d.ctx.note) : null; let p;
+  if (!s) return;
   if (pid) p = s.points.find(x => x.id === pid); else { p = { id: uid(), text: '', verses: [] }; s.points.push(p); }
+  /* il testo della nota si aggiunge in fondo al punto (una riga vuota di stacco), se non c'è già */
+  let dup = false;
+  if (nt) { const t = nt.text.trim(), cur = (p.text || '').trim(); dup = !!t && cur.includes(t); if (t && !dup) p.text = cur ? cur + '\n\n' + t : t; }
   d.ctx.refs.forEach(r => { if (!p.verses.some(x => JSON.stringify(x) === JSON.stringify(r))) p.verses.push(r); });
-  touchS(s); const n = s.points.indexOf(p) + 1, t = s.title;
-  closeTop(); clearSel(); renderSermons(); toast(`Aggiunto a «${t}» · punto ${n}`);
+  touchS(s); const n = s.points.indexOf(p) + 1, t = s.title, sid = s.id, ptid = p.id;
+  closeTop(); if (!nt) clearSel(); renderSermons();
+  if (!nt) return toast(`Aggiunto a «${t}» · punto ${n}`);
+  toastAction(`${dup ? 'Nota già presente' : 'Nota aggiunta'} in «${t}» · punto ${n} · tocca per aprire`, () => {
+    const ts = $('#toast'); ts.classList.remove('on'); ts.style.pointerEvents = ''; ts.onclick = null;
+    if (!SER(sid)) return;
+    setTimeout(() => { const ld = openSermon(sid), c = ld && $(`.pt[data-pid="${ptid}"]`, ld); if (c) { c.classList.add('newpt'); c.scrollIntoView({ block: 'center' }); } }, 80);
+  }, 6000);
 };
 /* ============ commentari ============ */
 const CM = id => C.list.find(c => c.id === id);
