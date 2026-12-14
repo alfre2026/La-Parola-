@@ -248,7 +248,7 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
   <button data-act="tab" data-t="me"><svg class="i"><use href="#i-user"/></svg>Personale</button>
 </div></nav>
 <div id="layers"></div>
-<div id="navp" class="navp"><button data-act="navb" aria-label="Indietro" disabled><svg class="i"><use href="#i-back"/></svg></button><button data-act="navf" aria-label="Avanti" disabled><svg class="i"><use href="#i-fwd"/></svg></button></div>
+<div id="navp" class="navp"><button data-act="navb" aria-label="Indietro" disabled><svg class="i"><use href="#i-undo"/></svg></button><button data-act="navf" aria-label="Avanti" disabled><svg class="i"><use href="#i-redo"/></svg></button></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -304,7 +304,8 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
   <symbol id="i-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
-  <symbol id="i-fwd" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="9 4 4 9 9 14"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><polyline points="15 4 20 9 15 14"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
   <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></symbol>
@@ -579,7 +580,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.1';
+const APP_VER = 'v 3.2';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
