@@ -152,6 +152,9 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-we
 .hist{display:grid;gap:6px}
 .hist button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:15px;text-align:left}
 .hist small{color:var(--mute);font-size:12px;white-space:nowrap}
+.chgrid button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.atbar{position:fixed;left:0;right:0;bottom:0;max-width:760px;margin:0 auto;background:var(--bar);border-top:1px solid var(--line);box-shadow:var(--shadow);padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+.atbar .vquote{max-height:4.9em;overflow:hidden;font-size:16px;margin:0 0 10px}
 .sech{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin:16px 2px 8px;font-weight:700}
 .lg{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:center;margin:6px 0}
 .lg i{width:48px;height:30px;position:relative;display:block}
@@ -333,7 +336,7 @@ const BOOKS = [
   ['Giosuè', 'gios gs giosue'], ['Giudici', 'giud gdc giudici'], ['Rut', 'rut rt'], ['1 Samuele', '1sam 1sa 1sm 1samuele'], ['2 Samuele', '2sam 2sa 2sm 2samuele'],
   ['1 Re', '1re 1r'], ['2 Re', '2re 2r'], ['1 Cronache', '1cron 1cr 1cronache'], ['2 Cronache', '2cron 2cr 2cronache'], ['Esdra', 'esd esdra'],
   ['Neemia', 'nee ne neemia'], ['Ester', 'est ester'], ['Giobbe', 'giob gb giobbe'], ['Salmi', 'sal sl salmo salmi ps'], ['Proverbi', 'prov pr proverbi'],
-  ['Ecclesiaste', 'eccl ec ecclesiaste qoelet'], ['Cantico dei Cantici', 'cant ca cantico canticodeicantici'], ['Isaia', 'is isaia'], ['Geremia', 'ger gr geremia'], ['Lamentazioni', 'lam lm lamentazioni'],
+  ['Ecclesiaste', 'eccl ec ecclesiaste qoelet'], ['Cantico dei Cantici', 'cant ca ct cantico canticodeicantici'], ['Isaia', 'is isaia'], ['Geremia', 'ger gr geremia'], ['Lamentazioni', 'lam lm lamentazioni'],
   ['Ezechiele', 'ez ezechiele'], ['Daniele', 'dan da dn daniele'], ['Osea', 'os osea'], ['Gioele', 'gl gioe gioele'], ['Amos', 'am amos'],
   ['Abdia', 'abd ab abdia'], ['Giona', 'gion gna giona'], ['Michea', 'mic mi michea'], ['Naum', 'na nah naum'], ['Abacuc', 'abac ac abacuc hc'],
   ['Sofonia', 'sof sf sofonia'], ['Aggeo', 'agg ag aggeo'], ['Zaccaria', 'zac zc zaccaria'], ['Malachia', 'mal ml malachia'],
@@ -437,7 +440,7 @@ function closeAll() { const n = layers.length; if (!n) return; while (layers.len
 addEventListener('popstate', e => { const l = (e.state && e.state.l) || 0; while (layers.length > l) layers.pop().remove(); });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 2.9';
+const APP_VER = 'v 3.0';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -766,9 +769,9 @@ function openNoteLayer(ctx) {
     const c = d.ctx, n = c.id ? D.notes.find(x => x.id === c.id) : null, ref = n ? rr(n.bk, n.ch, n.v1, n.v2) : c.ref;
     let q = ''; for (let v = ref.v1; v <= Math.min(ref.v2, ref.v1 + 5); v++) q += `<sup>${v}</sup>${esc(verseTxt(ref.bk, ref.c1, v))} `;
     const quote = `<div class="vquote" style="font-size:15px">${q}${ref.v2 - ref.v1 > 5 ? '…' : ''}</div>`;
-    if (c.editing || !n) return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota</h2>${quote}<textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota…" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n ? 'noteview' : 'close'}">Annulla</button></div>`;
+    if (c.editing || !n) return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota</h2>${quote}<textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota… (@ per richiamare un passo)" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n ? 'noteview' : 'close'}">Annulla</button></div>`;
     return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w" style="margin-top:14px"><button class="btn" data-act="noteser">${ic('file')} Nel sermone</button><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
-  }, { ctx });
+  }, { ctx: Object.assign({ kind: 'note' }, ctx) });
 }
 ACT.note = el => {
   const ids = el.dataset.ids.split(','), tsOf = id => (D.notes.find(x => x.id === id) || {}).ts || 0;
@@ -1182,7 +1185,7 @@ function sermonFn(d) {
   const pts = s.points.map((p, i) => {
     const editing = c.edit === p.id;
     return `<div class="card pt" data-pid="${p.id}"><div class="row"><span class="n">${i + 1}</span><span class="sp"></span>${P ? '' : `<button class="ib" data-act="ptup" data-id="${p.id}" ${i ? '' : 'disabled style="opacity:.3"'}>${ic('up')}</button><button class="ib" data-act="ptdown" data-id="${p.id}" ${i < s.points.length - 1 ? '' : 'disabled style="opacity:.3"'}>${ic('down')}</button><button class="ib" data-act="ptdel" data-id="${p.id}">${ic('trash')}</button>`}</div>
-    ${editing ? `<textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti…">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>` : `<div class="tx">${p.text ? (P ? esc(p.text) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div><button class="btn sec sm" data-act="ptedit" data-id="${p.id}">${ic('pen')} Modifica</button>`}
+    ${editing ? `<textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti… (@ per richiamare un passo)">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>` : `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text)) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div><button class="btn sec sm" data-act="ptedit" data-id="${p.id}">${ic('pen')} Modifica</button>`}
     <div style="margin-top:10px">${p.verses.map((r, j) => `<div><span class="vchip"><span data-act="vgo" data-bk="${r.bk}" data-c="${r.c1}" data-v="${r.v1 === 1 && r.v2 === 999 ? 0 : r.v1}">${esc(refLabel(r))}</span>${P ? '' : `<button data-act="vdel" data-id="${p.id}" data-j="${j}" aria-label="Rimuovi">${ic('x')}</button>`}</span>${c.texts ? `<div class="vquote">${vquote(r)}</div>` : ''}</div>`).join('')}${P ? '' : `<button class="btn sec sm" data-act="vadd" data-id="${p.id}" style="margin-top:6px">${ic('plus')} Versetto</button>`}</div></div>`;
   }).join('');
   return head + titleBox + tools + (pts || `<div class="empty">Nessun punto. Aggiungine uno, oppure trasferisci dei versetti dal testo.</div>`) + (P ? '' : `<div style="padding:4px 14px 20px"><button class="btn block" data-act="ptadd">${ic('plus')} Aggiungi punto</button></div>`);
@@ -1215,8 +1218,8 @@ function cutPts(t) {
 }
 function cutHtml(p) {
   const t = p.text; let h = '', a = 0;
-  for (const k of cutPts(t)) { h += esc(t.slice(a, k)) + `<span class="cutw"><button class="cut" data-act="ptcut" data-id="${p.id}" data-at="${k}" aria-label="Nuovo punto da qui">${ic('cut')}</button>${esc(t[k])}</span>`; a = k + 1; }
-  return h + esc(t.slice(a));
+  for (const k of cutPts(t)) { h += linkRefs(esc(t.slice(a, k))) + `<span class="cutw"><button class="cut" data-act="ptcut" data-id="${p.id}" data-at="${k}" aria-label="Nuovo punto da qui">${ic('cut')}</button>${esc(t[k])}</span>`; a = k + 1; }
+  return h + linkRefs(esc(t.slice(a)));
 }
 /* il testo da quel «.» in poi diventa un nuovo punto subito sotto; i versetti restano nel punto di partenza */
 ACT.ptcut = (el, e, d) => {
@@ -1297,7 +1300,7 @@ function commentsFor(bk, ch, vs) {
   return out.sort((a, b) => a.span - b.span);
 }
 function linkRefs(html, ab) {
-  return html.replace(/((?:[1-3]\s?)?[A-ZÀ-Ý][a-zà-ÿ]{1,14}\.?)\s?(\d{1,3})(?:\s?[:,]\s?(\d{1,3})(?:\s?[-–]\s?(?:\d{1,3}\s?[:,]\s?)?\d{1,3})?)?/g, (m, b) => {
+  return html.replace(/((?:[1-3]\s?)?[A-ZÀ-Ý][a-zà-ÿ]{1,14}(?:\sdei\sCantici)?\.?)\s?(\d{1,3})(?:\s?[:,]\s?(\d{1,3})(?:\s?[-–]\s?(?:\d{1,3}\s?[:,]\s?)?\d{1,3})?)?/g, (m, b) => {
     const k = ab ? ab[norm(b).replace(/[\s.°]/g, '')] : undefined; let s = m;
     if (k >= 0) s = BOOKS[k].n + m.slice(b.length);          /* abbreviazione propria del commentario */
     else if (bookIdx(b) < 0) return m;
@@ -1313,7 +1316,87 @@ function bodyHTML(t, ab) {
     return `<p>${linkRefs(h, ab)}</p>`;
   }).join('');
 }
-ACT.refgo = el => { const [bk, c1, v1, , v2] = el.dataset.r.split(',').map(Number); goto(bk, c1, v1 === 1 && v2 === 999 ? 0 : v1); };
+/* riferimento toccato: si va al versetto; da un sermone o da una nota l'avviso permette di tornarci */
+ACT.refgo = (el, e, d) => {
+  const [bk, c1, v1, , v2] = el.dataset.r.split(',').map(Number); let back = null;
+  if (d && (d.fn === sermonFn || (d.ctx && d.ctx.kind === 'note' && d.ctx.id))) {
+    if ($$('textarea, input[type=text]', d).some(x => x.value !== x.defaultValue)) return toast('Prima salva il testo che stai scrivendo');
+    if (d.fn === sermonFn) {
+      const ctx = Object.assign({}, d.ctx, { edit: null, title: false }), pn = $('.panel', d), st = pn ? pn.scrollTop : 0;
+      back = ['Torna al sermone', () => { if (!SER(ctx.id)) return; const l = openLayer('page', sermonFn, { ctx }), p = $('.panel', l); if (p) p.scrollTop = st; }];
+    } else { const id = d.ctx.id; back = ['Torna alla nota', () => { if (D.notes.some(x => x.id === id)) openNoteLayer({ id }); }]; }
+  }
+  goto(bk, c1, v1 === 1 && v2 === 999 ? 0 : v1);
+  if (back && BIBLE) toastAction(`${back[0]} · tocca qui`, () => { const t = $('#toast'); t.classList.remove('on'); t.style.pointerEvents = ''; t.onclick = null; back[1](); }, 8000);
+};
+
+/* ----- «@» in una nota o in un punto del sermone: si sceglie un passo (libro → capitolo → versetti)
+   e al posto della chiocciola entra il riferimento («Romani 8:28»), che poi si tocca per andare al versetto ----- */
+const AT_TX = new Set(['noteTx', 'pttx']);
+document.addEventListener('input', e => {
+  const t = e.target; if (!AT_TX.has(t.id)) return;
+  const pv = t._pv ?? t.defaultValue, v = t.value, k = t.selectionStart; t._pv = v;
+  if (!BIBLE || v.length !== pv.length + 1 || k !== t.selectionEnd || v[k - 1] !== '@' || v.slice(0, k - 1) + v.slice(k) !== pv) return;
+  openAtPicker(t, k - 1);
+});
+function openAtPicker(ta, at) {
+  ta.blur();
+  const d = openLayer('page', () => `<div class="pg-head"><button class="ib" data-act="close" aria-label="Indietro">${ic('back')}</button><h2>Richiama un passo</h2></div><div class="pad" id="atqbox"><input type="search" id="atq" placeholder="Es. Rm 8:28 oppure «Romani»" autocomplete="off"></div><div id="atres"></div>`, { ctx: { ta, at, mode: 'books', bk: 0, ch: 1, v1: 0, v2: 0, q: '' } });
+  d.mount = d => {
+    const i = $('#atq', d); i.value = d.ctx.q;
+    i.oninput = () => { d.ctx.q = i.value; d.ctx.mode = 'books'; atRender(d); };
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const r = parseRef(i.value); if (r) atInsert(d, r); else toast('Riferimento non riconosciuto'); } };
+    atRender(d);
+  };
+  d.mount(d);
+}
+function atRender(d) {
+  const c = d.ctx, box = $('#atres', d); $('#atqbox', d).style.display = c.mode === 'books' ? '' : 'none';
+  const head = t => `<div class="row" style="margin-bottom:8px"><button class="ib" data-act="atback" aria-label="Indietro">${ic('left')}</button><b style="font-size:18px">${esc(t)}</b></div>`;
+  if (c.mode === 'chapters') {
+    box.innerHTML = `<div class="pad">${head(BOOKS[c.bk].n)}<div class="chgrid">${Array.from({ length: nCh(c.bk) }, (_, i) => `<button data-act="atch" data-c="${i + 1}">${i + 1}</button>`).join('')}</div></div>`; return;
+  }
+  if (c.mode === 'verses') {
+    const n = (BIBLE[c.bk].chapters[c.ch - 1] || []).length, r = c.v1 ? rr(c.bk, c.ch, c.v1, c.v2) : rr(c.bk, c.ch, 1, 999);
+    let q = ''; if (c.v1) for (let v = c.v1; v <= Math.min(c.v2, c.v1 + 2); v++) q += `<sup>${v}</sup>${esc(verseTxt(c.bk, c.ch, v))} `;
+    box.innerHTML = `<div class="pad" style="padding-bottom:${c.v1 ? 200 : 110}px">${head(`${BOOKS[c.bk].n} ${c.ch}`)}<div class="mut" style="margin-bottom:10px">Tocca un versetto; tocca un secondo versetto per un intervallo. Senza versetti si inserisce il capitolo intero.</div><div class="chgrid">${Array.from({ length: n }, (_, i) => `<button data-act="atv" data-v="${i + 1}"${c.v1 && i + 1 >= c.v1 && i + 1 <= c.v2 ? ' class="on"' : ''}>${i + 1}</button>`).join('')}</div></div>` +
+      `<div class="atbar">${q ? `<div class="vquote">${q}${c.v2 > c.v1 + 2 ? '…' : ''}</div>` : ''}<button class="btn block" data-act="atins">${ic('check')} Inserisci ${esc(refLabel(r))}</button></div>`;
+    return;
+  }
+  const q = c.q.trim(), pr = q ? parseRefPrefix(q) : null; let top = '';
+  if (pr && /^[\s.;]*$/.test(pr.rest) && hasBook(pr.ref.bk)) {
+    const r = pr.ref, whole = r.v1 === 1 && r.v2 === 999 && r.c1 === r.c2;
+    top = `<div class="pad" style="padding-top:0"><button class="btn block" data-act="atref">${ic('check')} Inserisci ${esc(refLabel(r))}</button>${whole ? `<button class="btn sec block" style="margin-top:8px" data-act="atch" data-bk="${r.bk}" data-c="${r.c1}">Scegli i versetti di ${esc(refLabel(r))}</button>` : ''}</div>`;
+  }
+  const nq = norm(q).replace(/[\s.]/g, '');
+  const list = BOOKS.map((b, i) => i).filter(i => hasBook(i) && (!nq || norm(BOOKS[i].n).replace(/\s/g, '').includes(nq) || BOOKS[i].a.some(a => a.startsWith(nq))));
+  const sec = (t, a, b) => { const l = list.filter(i => i >= a && i < b); return l.length ? `<div class="sech" style="padding:0 14px">${t}</div><div class="bkgrid" style="padding:0 14px">${l.map(i => `<button data-act="atbook" data-bk="${i}">${esc(BOOKS[i].n)}</button>`).join('')}</div>` : ''; };
+  const hs = (D.history || []).filter(h => hasBook(h.bk)).slice(0, 6);
+  const hist = !q && hs.length ? `<div class="sech" style="padding:0 14px">Letti di recente</div><div class="hist" style="padding:0 14px">${hs.map(h => `<button data-act="atch" data-bk="${h.bk}" data-c="${h.ch}"><span>${esc(BOOKS[h.bk].n)} ${h.ch}</span></button>`).join('')}</div>` : '';
+  box.innerHTML = top + hist + sec('Antico Testamento', 0, 39) + sec('Nuovo Testamento', 39, 66);
+}
+const atTop = d => { const p = $('.panel', d); if (p) p.scrollTop = 0; };
+ACT.atbook = (el, e, d) => { d.ctx.bk = +el.dataset.bk; d.ctx.mode = 'chapters'; atRender(d); atTop(d); };
+ACT.atch = (el, e, d) => { const c = d.ctx; if (el.dataset.bk) c.bk = +el.dataset.bk; c.ch = +el.dataset.c; c.v1 = c.v2 = 0; c.mode = 'verses'; atRender(d); atTop(d); };
+ACT.atback = (el, e, d) => { d.ctx.mode = d.ctx.mode === 'verses' ? 'chapters' : 'books'; atRender(d); atTop(d); };
+ACT.atv = (el, e, d) => {
+  const c = d.ctx, v = +el.dataset.v;
+  if (!c.v1 || c.v1 !== c.v2) c.v1 = c.v2 = v;                     /* primo versetto (o si ricomincia) */
+  else if (v === c.v1) c.v1 = c.v2 = 0;                              /* tocco sullo stesso: si toglie */
+  else { const a = c.v1; c.v1 = Math.min(a, v); c.v2 = Math.max(a, v); }   /* secondo versetto: intervallo */
+  atRender(d);
+};
+ACT.atins = (el, e, d) => { const c = d.ctx; atInsert(d, c.v1 ? rr(c.bk, c.ch, c.v1, c.v2) : rr(c.bk, c.ch, 1, 999)); };
+ACT.atref = (el, e, d) => { const r = parseRef(d.ctx.q); if (r) atInsert(d, r); };
+function atInsert(d, r) {
+  const t = d.ctx.ta, lab = refLabel(r); closeTop();
+  if (!t || !t.isConnected) return toast('Il testo non è più aperto');
+  const v = t.value; let a = d.ctx.at; const rm = v[a] === '@' ? 1 : 0; if (!rm) a = t.selectionStart ?? v.length;
+  const before = v.slice(0, a), after = v.slice(a + rm);
+  const pre = before && !/[\s(«"'\[]$/.test(before) ? ' ' : '', post = /^[\s.,;:!?)»"'\]]/.test(after) ? '' : ' ';
+  t.value = before + pre + lab + post + after; t._pv = t.value;
+  const k = (before + pre + lab + post).length; t.focus(); t.setSelectionRange(k, k);
+}
 const snippet = (t, n = 140) => String(t || '').replace(/[#*]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 function detectHeading(line, def, cur) {
