@@ -217,6 +217,7 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
 .seg.sm{margin:0;display:inline-flex}.seg.sm button{padding:5px 12px;font-size:13px}
 .slip,#noteTx,#pttx{background:repeating-linear-gradient(transparent 0 33px,rgba(70,90,140,.15) 33px 34px) local,#fffdf6;border-radius:6px}
 .slip{padding:2px 12px 0;white-space:pre-wrap;box-shadow:0 1px 3px rgba(60,40,10,.18);margin:10px 0}
+.vnote{margin:16px 0 6px}.vnote .slip{margin:4px 0 8px}.vnh{font-size:13px}
 .t-scuro .slip,.t-scuro #noteTx,.t-scuro #pttx{background:repeating-linear-gradient(transparent 0 33px,rgba(180,200,255,.16) 33px 34px) local,#26262c}
 #noteTx,#pttx{padding:2px 12px 0;min-height:136px;border:1px solid var(--line)}
 #sheet.fresh{pointer-events:none}
@@ -552,6 +553,7 @@ function navName(d) {
   if (!d) return 'indietro';
   if (d.fn === sermonFn) return 'al sermone';
   if (d.ctx.kind === 'note') return 'alla nota';
+  if (d.ctx.kind === 'notes') return 'alle note';
   if (d.ctx.search) return 'alla ricerca';
   return 'al commentario';
 }
@@ -580,7 +582,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.2';
+const APP_VER = 'v 3.3';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -675,7 +677,7 @@ function verseHTML(bk, ch, v, t, nts) {
     let j = i; while (j + 1 < ws.length && col[j + 1] === col[i]) j++;
     h += `<mark class="hr" data-c="${COLORS[col[i]][1]}">` + ws.slice(i, j + 1).map((w, k) => wsp(w, i + k)).join('') + '</mark>'; i = j + 1;
   }
-  if (ends.length) h += `<button class="ni" data-act="note" data-ids="${ends.map(n => n.id).join(',')}" aria-label="Note">${ic('note')}${ends.length > 1 ? `<b>${ends.length}</b>` : ''}</button>`;
+  if (ends.length) h += `<button class="ni" data-act="note" aria-label="Note">${ic('note')}${notes.length > 1 ? `<b>${notes.length}</b>` : ''}</button>`;
   return h + '</span> ';
 }
 function renderReader() {
@@ -905,38 +907,65 @@ function selPlainText() {
 }
 
 /* ----- note ----- */
+/* più note sullo stesso versetto (dic. 2026, v 3.3): le note che toccano un passo, dalla più recente */
+const notesOn = r => D.notes.filter(n => n.bk === r.bk && n.ch === r.c1 && n.v1 <= r.v2 && r.v1 <= n.v2).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+function noteQuote(ref) {
+  let q = ''; for (let v = ref.v1; v <= Math.min(ref.v2, ref.v1 + 5); v++) q += `<sup>${v}</sup>${esc(verseTxt(ref.bk, ref.c1, v))} `;
+  return `<div class="vquote" style="font-size:15px">${q}${ref.v2 - ref.v1 > 5 ? '…' : ''}</div>`;
+}
 function openNoteLayer(ctx) {
   return openLayer('sheet', d => {
-    const c = d.ctx, n = c.id ? D.notes.find(x => x.id === c.id) : null, ref = n ? rr(n.bk, n.ch, n.v1, n.v2) : c.ref;
-    let q = ''; for (let v = ref.v1; v <= Math.min(ref.v2, ref.v1 + 5); v++) q += `<sup>${v}</sup>${esc(verseTxt(ref.bk, ref.c1, v))} `;
-    const quote = `<div class="vquote" style="font-size:15px">${q}${ref.v2 - ref.v1 > 5 ? '…' : ''}</div>`;
-    if (c.editing || !n) return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota</h2>${quote}<textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota… (@ per richiamare un passo)" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n ? 'noteview' : 'close'}">Annulla</button></div>`;
-    return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w" style="margin-top:14px"><button class="btn" data-act="noteser">${ic('file')} Nel sermone</button><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
-  }, { ctx: Object.assign({ kind: 'note' }, ctx), nav: d => !!d.ctx.id });
+    const c = d.ctx, n = c.id ? D.notes.find(x => x.id === c.id) : null, ref = n ? rr(n.bk, n.ch, n.v1, n.v2) : c.ref, quote = noteQuote(ref);
+    if (c.editing || !n) {
+      const others = !n && !c.back ? notesOn(ref).length : 0;
+      return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · ${n ? 'nota' : 'nuova nota'}</h2>${quote}${others ? `<div class="mut" style="margin:-2px 0 8px">${others === 1 ? 'C’è già una nota' : `Ci sono già ${others} note`} su questo versetto: questa si aggiunge.</div>` : ''}<textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota… (@ per richiamare un passo)" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n && !c.back ? 'noteview' : 'close'}">Annulla</button></div>`;
+    }
+    return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w" style="margin-top:14px"><button class="btn" data-act="noteser">${ic('file')} Nel sermone</button><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="noteadd">${ic('plus')} Altra nota</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
+  }, { ctx: Object.assign({ kind: 'note' }, ctx), nav: d => !!d.ctx.id && !d.ctx.back });
 }
-ACT.note = el => {
-  const ids = el.dataset.ids.split(','), tsOf = id => (D.notes.find(x => x.id === id) || {}).ts || 0;
-  ids.sort((a, b) => tsOf(b) - tsOf(a));
-  if (ids.length === 1) return openNoteLayer({ id: ids[0] });
-  openLayer('sheet', () => `<h2 class="t">Note su questo versetto</h2>${ids.map(id => { const n = D.notes.find(x => x.id === id); return n ? `<div class="sr" data-act="noteopen" data-id="${id}"><span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span><div class="clamp">${esc(n.text)}</div></div>` : ''; }).join('')}`);
-};
+/* tutte le note di un versetto, intere, una sotto l'altra, con «Aggiungi una nota» */
+function vnotesFn(d) {
+  const ref = d.ctx.ref, ns = notesOn(ref);
+  return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · ${ns.length === 1 ? '1 nota' : ns.length + ' note'}</h2>${noteQuote(ref)}<button class="btn" data-act="vnadd" style="width:100%;margin:2px 0 4px">${ic('plus')} Aggiungi una nota</button>${ns.map(n => `<div class="vnote"><div class="mut vnh">${n.v1 !== ref.v1 || n.v2 !== ref.v2 ? `<span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span> · ` : ''}${n.ts ? fmtDate(n.ts) : ''}</div><div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w"><button class="btn sec sm" data-act="vnser" data-id="${n.id}">${ic('file')} Nel sermone</button><button class="btn sec sm" data-act="vnedit" data-id="${n.id}">${ic('pen')} Modifica</button><button class="btn sec sm" data-act="vndel" data-id="${n.id}">${ic('trash')} Elimina</button></div></div>`).join('')}`;
+}
+const openVerseNotes = ref => openLayer('sheet', vnotesFn, { ctx: { kind: 'notes', ref }, nav: true });
+ACT.note = el => { const v = +el.closest('.vs').dataset.v; openVerseNotes(rr(S.bk, S.ch, v)); };
 ACT.noteopen = el => openNoteLayer({ id: el.dataset.id });
 ACT.addnote = () => {
   const vs = sortedVerses(), ref = rr(S.bk, S.ch, vs[0], vs[vs.length - 1]);
   openNoteLayer({ ref, editing: true });
 };
+ACT.vnadd = (el, e, d) => openNoteLayer({ ref: d.ctx.ref, editing: true, back: true });
+/* «Altra nota» da una nota aperta: la nota diventa l'elenco delle note del versetto, sopra si scrive la nuova */
+ACT.noteadd = (el, e, d) => {
+  const n = D.notes.find(x => x.id === d.ctx.id); if (!n) return;
+  const ref = rr(n.bk, n.ch, n.v1, n.v2); d.fn = vnotesFn; d.ctx = { kind: 'notes', ref }; d.nav = true; refreshLayer(d);
+  openNoteLayer({ ref, editing: true, back: true });
+};
+ACT.vnedit = el => openNoteLayer({ id: el.dataset.id, editing: true, back: true });
+ACT.vnser = el => noteToSermon(el.dataset.id);
+ACT.vndel = (el, e, d) => {
+  if (!confirmed(el, 'Sicuro?')) return;
+  D.notes = D.notes.filter(x => x.id !== el.dataset.id); save(); renderReader(); if (S.tab === 'me') renderMe();
+  if (notesOn(d.ctx.ref).length) refreshLayer(d); else closeTop();
+  toast('Nota eliminata');
+};
 ACT.noteedit = (el, e, d) => { d.ctx.editing = true; refreshLayer(d); };
 ACT.noteview = (el, e, d) => { d.ctx.editing = false; refreshLayer(d); };
 ACT.notesave = (el, e, d) => {
   const text = $('#noteTx', d).value.trim(); if (!text) return toast('La nota è vuota');
-  const isNew = !d.ctx.id, toSer = el && el.dataset.ser === '1';
+  const isNew = !d.ctx.id, back = isNew || d.ctx.back, toSer = el && el.dataset.ser === '1';
   let id = d.ctx.id;
   if (!isNew) { const n = D.notes.find(x => x.id === id); n.text = text; n.ts = Date.now(); }
   else { const r = d.ctx.ref; id = uid(); D.notes.push({ id, bk: r.bk, ch: r.c1, v1: r.v1, v2: r.v2, text, ts: Date.now() }); }
   save(); clearSel(); renderReader(); if (S.tab === 'me') renderMe(); if (!toSer) toast('Nota salvata');
-  if (isNew) closeTop(); else { d.ctx.editing = false; refreshLayer(d); }
+  if (back) {
+    closeTop();
+    /* sotto c'era l'elenco delle note del versetto (o una nota): si aggiorna */
+    setTimeout(() => { const t = layers[layers.length - 1]; if (t && (t.ctx.kind === 'notes' || t.ctx.kind === 'note')) refreshLayer(t); }, 80);
+  } else { d.ctx.editing = false; refreshLayer(d); }
   /* «Salva e porta nel sermone»: subito la scelta del sermone e del punto */
-  if (toSer) setTimeout(() => noteToSermon(id), isNew ? 80 : 0);
+  if (toSer) setTimeout(() => noteToSermon(id), back ? 120 : 0);
 };
 /* la nota diventa testo di un punto del sermone, con il suo versetto (mostrato per intero nel sermone) */
 function noteToSermon(id) {
