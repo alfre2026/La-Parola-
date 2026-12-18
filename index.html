@@ -621,7 +621,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.5';
+const APP_VER = 'v 3.6';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -1572,13 +1572,21 @@ ACT.askok = (el, e, d) => { const r = parseRef($('#askr', d).value); if (!r) ret
 const SK_MODEL = 'claude-sonnet-5-5', SK_KEY = 'lp_ckey';
 const skKey = () => { try { return localStorage.getItem(SK_KEY) || ''; } catch (e) { return ''; } };
 function skHash(p) { const t = p.text + '|' + p.verses.map(refLabel).join(';'); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
-const SK_SYS = `Sei l'assistente di un predicatore evangelico italiano. Ricevi i punti numerati della scaletta di una sua predicazione: per ogni punto, le sue note (spesso dettate a voce, con errori di trascrizione: interpretale con buon senso) e i versetti collegati.
+const SK_BASE = `Sei l'assistente di un predicatore evangelico italiano. Ricevi i punti numerati della scaletta di una sua predicazione: per ogni punto, le sue note (spesso dettate a voce, con errori di trascrizione: interpretale con buon senso) e i versetti collegati.
 Per ogni punto scrivi:
-- "titolo": da 2 a 6 parole che colgono l'idea centrale del punto;
-- "parole": da 4 a 9 parole chiave o frasi brevissime (da 2 a 7 parole ciascuna), nell'ordine in cui le idee compaiono nelle note, che gli servano da promemoria mentre predica: idee, immagini, esempi, testimonianze personali, domande, rimandi ad altri versetti citati nelle note. Usa le sue parole quando puoi;
-- "riassunto": una o due frasi brevi con il messaggio del punto.
-Regole: resta fedele alle note, non aggiungere idee, applicazioni o dottrine che lui non ha scritto; non ricopiare il testo dei versetti; niente emoji; italiano semplice e chiaro. Se le note di un punto sono vuote, basati sui versetti in modo molto sobrio.
+- un titolo: da 2 a 6 parole che colgono l'idea centrale del punto;
+- le parole chiave: da 4 a 9 parole chiave o frasi brevissime (da 2 a 7 parole ciascuna), nell'ordine in cui le idee compaiono nelle note, che gli servano da promemoria mentre predica: idee, immagini, esempi, testimonianze personali, domande, rimandi ad altri versetti citati nelle note. Usa le sue parole quando puoi;
+- un riassunto: una o due frasi brevi con il messaggio del punto.
+Regole: resta fedele alle note, non aggiungere idee, applicazioni o dottrine che lui non ha scritto; non ricopiare il testo dei versetti; niente emoji; italiano semplice e chiaro. Se le note di un punto sono vuote, basati sui versetti in modo molto sobrio.`;
+/* per l'API: risposta in JSON; per la chat di Claude (senza chiave): testo semplice, facile da copiare e da leggere */
+const SK_SYS = SK_BASE + `
 Rispondi solo con JSON valido, senza altro testo, in questa forma: {"punti":[{"n":1,"titolo":"…","parole":["…","…"],"riassunto":"…"}]}`;
+const SK_CHAT = SK_BASE + `
+Rispondi solo con la scaletta, senza introduzione, commenti, tabelle né file, esattamente in questo formato (un blocco per punto, con il numero del punto):
+1. Titolo del punto
+- parola chiave
+- parola chiave
+Riassunto: una o due frasi.`;
 function skPrompt(s, pts) {
   return `Predicazione: «${s.title}»\n\n` + pts.map(p => {
     const vs = p.verses.map(r => { const t = vplain(r); return '- ' + refLabel(r) + (t && !/^Testo non disponibile/.test(t) ? ': ' + t : ''); }).join('\n');
@@ -1686,17 +1694,22 @@ ACT.skredo = async (el, e, d) => {
   try { const k = await skGen(sid, [p]); toast(k ? 'Scaletta aggiornata' : 'Nessuna risposta per questo punto'); } catch (er) { toast(er.message); }
   d.ctx._skBusy = false; skRefresh(sid);
 };
-ACT.skopen = (el, e, d) => openLayer('sheet', skSheetFn, { ctx: { sid: d.ctx.id, keyEdit: !skKey() } });
+/* il foglio della scaletta; ctx.only = id di un solo punto (da «Rigenera» senza chiave) */
+ACT.skopen = (el, e, d) => openLayer('sheet', skSheetFn, { ctx: { sid: d.ctx.id, only: el && el.dataset.act === 'skredo' ? el.dataset.id : null } });
+const skPts = c => { const s = SER(c.sid); return !s ? [] : c.only ? s.points.filter(p => p.id === c.only) : s.points; };
 function skSheetFn(d) {
   const c = d.ctx, s = SER(c.sid); if (!s) return '<div class="empty">Sermone non trovato</div>';
-  const key = skKey(), n = s.points.length, chg = s.points.filter(p => !p.sk || p.sk.h !== skHash(p)).length;
-  const keyBox = c.keyEdit ? `<label class="l">Chiave API di Claude</label><input type="password" id="skkey" placeholder="sk-ant-…" autocomplete="off"><div class="mut" style="margin-top:6px">La crei su console.anthropic.com (API Keys). Resta solo su questo telefono: non va nel backup.</div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="skkeysave">${ic('check')} Salva chiave</button>${key ? '<button class="btn sec sm" data-act="skkeycancel">Annulla</button>' : ''}</div>`
-    : `<div class="row"><span class="mut" style="flex:1">Chiave API salvata (…${esc(key.slice(-4))})</span><button class="btn sec sm" data-act="skkeyedit">${ic('pen')} Cambia</button><button class="btn sec sm" data-act="skkeydel" aria-label="Rimuovi la chiave">${ic('trash')}</button></div>`;
-  const gen = !n ? '<div class="mut">Il sermone non ha ancora punti.</div>'
-    : c.busy ? `<div class="skbusy">Claude sta scrivendo la scaletta di ${c.busy} punt${c.busy === 1 ? 'o' : 'i'}…</div>`
-    : key ? `<div class="row w"><button class="btn" data-act="skgo" data-all="1">${ic('spark')} Tutti i punti (${n})</button>${chg && chg < n ? `<button class="btn sec" data-act="skgo">Solo nuovi o cambiati (${chg})</button>` : ''}</div>` : '';
-  return `<h2 class="t" style="display:flex;align-items:center;gap:8px">${ic('spark')} Scaletta con Claude</h2><div class="mut" style="margin-bottom:12px">Per ogni punto: un titolo, le parole chiave una sotto l'altra e un breve riassunto, ricavati dalle tue note. Poi puoi modificarli.</div>${gen}${c.err ? `<div class="hint" style="margin-top:10px">${esc(c.err)}</div>` : ''}<div style="margin-top:14px">${keyBox}</div>
-    <label class="l" style="margin-top:22px">Senza chiave</label><div class="mut">Copia la richiesta, incollala in una chat con Claude, poi incolla qui sotto la risposta.</div><div class="row" style="margin:8px 0"><button class="btn sec sm" data-act="skcopy">${ic('copy')} Copia per Claude</button></div><textarea id="skpaste" placeholder="Incolla qui la risposta di Claude"></textarea><div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="skpasteok">${ic('check')} Applica</button></div>`;
+  const key = skKey(), n = s.points.length, chg = s.points.filter(p => !p.sk || p.sk.h !== skHash(p)).length, one = c.only && skPts(c)[0];
+  const what = one ? `il punto ${s.points.indexOf(one) + 1}` : `tutti i punti (${n})`;
+  /* con la chat di Claude: si invia la richiesta (condivisione del telefono → app Claude), poi si incolla la risposta */
+  const chat = `<div class="card" style="margin:0 0 12px"><b>1.</b> Invia ${what} a Claude: nel menu di condivisione scegli l’app <b>Claude</b>.<div class="row w" style="margin:8px 0 12px"><button class="btn" data-act="sksend">${ic('share')} Invia a Claude</button><button class="btn sec sm" data-act="skcopy">${ic('copy')} Copia</button></div><b>2.</b> Quando Claude ha risposto, copia la risposta (tasto copia sotto il messaggio), torna qui e tocca:<div class="row w" style="margin-top:8px"><button class="btn" data-act="skclip">${ic('check')} Incolla la risposta</button></div></div>`;
+  const manual = `<details${c.err ? ' open' : ''}><summary class="mut" style="margin:4px 0 8px">Incolla a mano</summary><textarea id="skpaste" placeholder="Incolla qui la risposta di Claude"></textarea><div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="skpasteok">${ic('check')} Applica</button></div></details>`;
+  const api = !n || one ? '' : c.busy ? `<div class="skbusy">Claude sta scrivendo la scaletta di ${c.busy} punt${c.busy === 1 ? 'o' : 'i'}…</div>`
+    : key ? `<label class="l">Automatica, con la chiave API</label><div class="row w"><button class="btn" data-act="skgo" data-all="1">${ic('spark')} Tutti i punti (${n})</button>${chg && chg < n ? `<button class="btn sec" data-act="skgo">Solo nuovi o cambiati (${chg})</button>` : ''}</div>` : '';
+  const keyBox = one ? '' : c.keyEdit ? `<label class="l">Chiave API di Claude</label><input type="password" id="skkey" placeholder="sk-ant-…" autocomplete="off"><div class="mut" style="margin-top:6px">Si crea su console.anthropic.com e si paga a parte (credito prepagato). Resta solo su questo telefono: non va nel backup.</div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="skkeysave">${ic('check')} Salva chiave</button><button class="btn sec sm" data-act="skkeycancel">Annulla</button></div>`
+    : key ? `<div class="row" style="margin-top:12px"><span class="mut" style="flex:1">Chiave API salvata (…${esc(key.slice(-4))})</span><button class="btn sec sm" data-act="skkeyedit">${ic('pen')} Cambia</button><button class="btn sec sm" data-act="skkeydel" aria-label="Rimuovi la chiave">${ic('trash')}</button></div>`
+    : `<div class="mut" style="margin-top:14px">Hai una chiave API di Claude? <button class="chip" data-act="skkeyedit" style="margin-left:4px">Inseriscila</button> e la scaletta si fa da sola, senza passare dalla chat.</div>`;
+  return `<h2 class="t" style="display:flex;align-items:center;gap:8px">${ic('spark')} Scaletta con Claude</h2><div class="mut" style="margin-bottom:12px">Per ogni punto: un titolo, le parole chiave una sotto l'altra e un breve riassunto, ricavati dalle tue note. Poi puoi modificarli.</div>${c.err ? `<div class="hint">${esc(c.err)}</div>` : ''}${!n ? '<div class="mut">Il sermone non ha ancora punti.</div>' : (key && !one ? api + `<label class="l" style="margin-top:18px">Oppure con la chat di Claude</label>` + chat : chat)}${n ? manual : ''}${keyBox}`;
 }
 /* chiude il foglio (se è ancora in cima) e mostra la scaletta nel sermone */
 function skDone(d, sid, k) {
@@ -1716,17 +1729,33 @@ ACT.skkeysave = (el, e, d) => {
   try { localStorage.setItem(SK_KEY, v); } catch (er) { return toast('Impossibile salvare la chiave'); }
   d.ctx.keyEdit = false; d.ctx.err = /^sk-/.test(v) ? '' : 'La chiave di solito inizia con «sk-ant-»: controlla di averla copiata tutta'; refreshLayer(d); toast('Chiave salvata');
 };
-ACT.skkeyedit = (el, e, d) => { d.ctx.keyEdit = true; refreshLayer(d); const i = $('#skkey', d); if (i) i.focus(); };
+ACT.skkeyedit = (el, e, d) => { d.ctx.keyEdit = true; d.ctx.err = ''; refreshLayer(d); const i = $('#skkey', d); if (i) i.focus(); };
 ACT.skkeycancel = (el, e, d) => { d.ctx.keyEdit = false; refreshLayer(d); };
-ACT.skkeydel = (el, e, d) => { if (!confirmed(el, 'Rimuovi?')) return; try { localStorage.removeItem(SK_KEY); } catch (er) {} d.ctx.keyEdit = true; refreshLayer(d); };
-ACT.skcopy = async (el, e, d) => { const s = SER(d.ctx.sid); if (!s || !s.points.length) return toast('Il sermone non ha punti'); toast((await copyText(SK_SYS + '\n\n' + skPrompt(s, s.points))) ? 'Copiato: incollalo in una chat con Claude' : 'Impossibile copiare'); };
-ACT.skpasteok = (el, e, d) => {
-  const s = SER(d.ctx.sid), t = $('#skpaste', d).value; if (!s) return;
-  if (!t.trim()) return toast('Incolla prima la risposta di Claude');
-  const k = skApply(s, skParse(t), n => s.points[n - 1]);
-  if (!k) { d.ctx.err = 'Non trovo punti numerati nella risposta incollata'; const v = t; refreshLayer(d); $('#skpaste', d).value = v; return; }
-  $('#skpaste', d).defaultValue = $('#skpaste', d).value; skDone(d, d.ctx.sid, k);
+ACT.skkeydel = (el, e, d) => { if (!confirmed(el, 'Rimuovi?')) return; try { localStorage.removeItem(SK_KEY); } catch (er) {} d.ctx.keyEdit = false; refreshLayer(d); };
+const skChatText = c => { const s = SER(c.sid); return SK_CHAT + '\n\n' + skPrompt(s, skPts(c)); };
+ACT.skcopy = async (el, e, d) => { if (!skPts(d.ctx).length) return toast('Il sermone non ha punti'); toast((await copyText(skChatText(d.ctx))) ? 'Copiato: incollalo in una chat con Claude' : 'Impossibile copiare'); };
+/* condivisione del telefono: l'app Claude apre una chat nuova con il testo */
+ACT.sksend = async (el, e, d) => {
+  if (!skPts(d.ctx).length) return toast('Il sermone non ha punti');
+  const t = skChatText(d.ctx);
+  if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
+  toast((await copyText(t)) ? 'Copiato: apri Claude e incollalo in una chat nuova' : 'Impossibile copiare');
 };
+/* legge la risposta copiata dagli appunti (Chrome chiede il permesso la prima volta) */
+ACT.skclip = async (el, e, d) => {
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (er) {}
+  if (!t.trim()) { d.ctx.err = 'Non riesco a leggere la risposta copiata: incollala a mano qui sotto'; refreshLayer(d); const x = $('#skpaste', d); if (x) x.focus(); return; }
+  skPaste(d, t);
+};
+function skPaste(d, t) {
+  const s = SER(d.ctx.sid); if (!s) return;
+  const k = skApply(s, skParse(t), n => { const p = s.points[n - 1]; return p && (!d.ctx.only || p.id === d.ctx.only) ? p : null; });
+  if (!k) { d.ctx.err = 'Non trovo la scaletta nella risposta: copia tutto il messaggio di Claude e riprova'; const x = $('#skpaste', d), v = x ? x.value : ''; refreshLayer(d); const y = $('#skpaste', d); if (y) y.value = v; return; }
+  const x = $('#skpaste', d); if (x) x.defaultValue = x.value;
+  skDone(d, d.ctx.sid, k);
+}
+ACT.skpasteok = (el, e, d) => { const t = $('#skpaste', d).value; if (!t.trim()) return toast('Incolla prima la risposta di Claude'); skPaste(d, t); };
 
 /* dal testo al sermone */
 ACT.tosermon = () => openToSermon({ refs: selRefs() });
