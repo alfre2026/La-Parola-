@@ -140,6 +140,27 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-we
 .pt .tx .cut::before{content:'';position:absolute;left:-6px;right:-4px;top:-8px;bottom:-8px;border-radius:9px}
 .pt .tx .cut:active::before{background:var(--accsoft)}
 .pt.newpt{animation:np 1.8s ease-out}
+/* scaletta scritta da Claude (v 3.5): titolo, parole chiave una sotto l'altra, riassunto */
+.sk{border-left:3px solid var(--acc);background:var(--accsoft);border-radius:0 12px 12px 0;padding:8px 12px 10px;margin:8px 0 10px}
+.sk .skh{display:flex;align-items:center;gap:6px;font:600 12px system-ui;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.sk .skh svg.i{width:14px;height:14px}
+.sk .skt{font:700 17px/1.3 system-ui,sans-serif;margin:4px 0 6px}
+.sk ul{list-style:none;margin:0;padding:0}
+.sk li{position:relative;padding:3px 0 3px 18px;font:500 16px/1.4 system-ui,sans-serif}
+.sk li::before{content:'';position:absolute;left:3px;top:calc(.7em - .5px);width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.sk .sks{margin-top:8px;font-size:14.5px;line-height:1.45;color:var(--mute);font-style:italic}
+.sk .skw{margin-top:8px;font-size:13px;color:var(--acc)}
+.sk textarea{min-height:220px;font:500 16px/1.5 system-ui,sans-serif;margin:6px 0 8px}
+.dark .sk{background:#17161a;border-left-width:4px;padding:10px 14px 12px}
+.dark .sk .skt{font-size:calc(var(--fs) + 5px);color:var(--acc)}
+.dark .sk li{font-size:calc(var(--fs) + 4px);line-height:1.45;padding:6px 0 6px 22px;color:#ece9e2}
+.dark .sk li::before{width:8px;height:8px;top:calc(2px + .725em)}
+.dark .sk .sks{font-size:calc(var(--fs) - 1px)}
+.sktog{margin:2px 0 8px}
+.skbusy{display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--acc);font-weight:600}
+.skbusy::before{content:'';width:18px;height:18px;border-radius:50%;border:2.5px solid var(--accsoft);border-top-color:var(--acc);animation:skspin .8s linear infinite}
+@keyframes skspin{to{transform:rotate(360deg)}}
+input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
 @keyframes np{0%,35%{background:var(--flash)}100%{background:var(--card)}}
 .vchip{display:inline-flex;align-items:center;gap:4px;background:var(--accsoft);color:var(--acc);border-radius:10px;padding:5px 6px 5px 10px;font-weight:650;font-size:14px;margin:3px 4px 3px 0}
 .vchip button{display:inline-flex;padding:2px;border-radius:6px}
@@ -333,6 +354,7 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
   <symbol id="i-up2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
 </defs></svg>
 
@@ -599,7 +621,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.4';
+const APP_VER = 'v 3.5';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -1460,11 +1482,17 @@ function sermonFn(d) {
   if (!s) return '<div class="empty">Sermone non trovato</div>';
   const head = `<div class="pg-head"><button class="ib" data-act="close" aria-label="Indietro">${ic('back')}</button><h2>${esc(s.title)}</h2><button class="btn sm ${P ? '' : 'sec'}" data-act="serpredica">${P ? ic('x') + ' Esci' : ic('play') + ' Predica'}</button></div>`;
   const titleBox = c.title ? `<div class="card"><input type="text" id="sttitle" value="${esc(s.title)}"><div class="row" style="margin-top:10px"><button class="btn sm" data-act="sertsave">${ic('check')} Salva</button><button class="btn sec sm" data-act="sertcancel">Annulla</button></div></div>` : '';
-  const tools = `<div class="chips" style="padding-bottom:0">${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
+  const hasSk = s.points.some(p => p.sk), showSk = hasSk && c.sk !== false, open = c.skOpen || {};
+  const tools = `<div class="chips" style="padding-bottom:0">${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
   const pts = s.points.map((p, i) => {
-    const editing = c.edit === p.id;
+    const editing = c.edit === p.id, skOn = showSk && p.sk;
+    const txt = `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text)) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div>`;
+    /* in Predica, con la scaletta: titolo e parole chiave al posto delle note, che si aprono con «Testo completo» */
+    const body = editing ? `<textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti… (@ per richiamare un passo)">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>`
+      : P && skOn ? skHtml(p, c) + (p.text ? `<button class="chip sktog" data-act="sktx" data-id="${p.id}">${open[p.id] ? 'Nascondi il testo' : 'Testo completo'}</button>${open[p.id] ? txt : ''}` : '')
+      : txt + `<button class="btn sec sm" data-act="ptedit" data-id="${p.id}">${ic('pen')} Modifica</button>` + (skOn ? skHtml(p, c) : '');
     return `<div class="card pt" data-pid="${p.id}"><div class="row"><span class="n">${i + 1}</span><span class="sp"></span>${P ? '' : `<button class="ib" data-act="ptup" data-id="${p.id}" ${i ? '' : 'disabled style="opacity:.3"'}>${ic('up')}</button><button class="ib" data-act="ptdown" data-id="${p.id}" ${i < s.points.length - 1 ? '' : 'disabled style="opacity:.3"'}>${ic('down')}</button><button class="ib" data-act="ptdel" data-id="${p.id}">${ic('trash')}</button>`}</div>
-    ${editing ? `<textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti… (@ per richiamare un passo)">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>` : `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text)) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div><button class="btn sec sm" data-act="ptedit" data-id="${p.id}">${ic('pen')} Modifica</button>`}
+    ${body}
     <div style="margin-top:10px">${p.verses.map((r, j) => `<div><span class="vchip"><span data-act="vgo" data-bk="${r.bk}" data-c="${r.c1}" data-v="${r.v1 === 1 && r.v2 === 999 ? 0 : r.v1}">${esc(refLabel(r))}</span>${P ? '' : `<button data-act="vdel" data-id="${p.id}" data-j="${j}" aria-label="Rimuovi">${ic('x')}</button>`}</span>${c.texts ? `<div class="vquote">${vquote(r)}</div>` : ''}</div>`).join('')}${P ? '' : `<button class="btn sec sm" data-act="vadd" data-id="${p.id}" style="margin-top:6px">${ic('plus')} Versetto</button>`}</div></div>`;
   }).join('');
   return head + titleBox + tools + (pts || `<div class="empty">Nessun punto. Aggiungine uno, oppure trasferisci dei versetti dal testo.</div>`) + (P ? '' : `<div style="padding:4px 14px 20px"><button class="btn block" data-act="ptadd">${ic('plus')} Aggiungi punto</button></div>`);
@@ -1519,8 +1547,10 @@ ACT.vdel = (el, e, d) => { pt(d, el.dataset.id).verses.splice(+el.dataset.j, 1);
 ACT.vgo = el => goto(+el.dataset.bk, +el.dataset.c, +el.dataset.v);
 ACT.vadd = (el, e, d) => askRef(r => { pt(d, el.dataset.id).verses.push(r); touchS(sd(d)); refreshLayer(d); });
 ACT.serdel = (el, e, d) => { if (!confirmed(el, 'Sicuro?')) return; D.sermons = D.sermons.filter(s => s.id !== d.ctx.id); save(); closeTop(); renderSermons(); };
+/* testo semplice dei versetti (copia, condivisione, richiesta a Claude) */
+const vplain = r => vquote(r).replace(/<sup>(\d+)<\/sup>/g, '$1 ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 function sermonText(s, withTexts) {
-  return `${s.title}\n${fmtDate(s.created)}\n\n` + s.points.map((p, i) => `${i + 1}. ${p.text}${p.verses.length ? '\n' + p.verses.map(r => '   • ' + refLabel(r) + (withTexts ? ' — ' + vquote(r).replace(/<sup>(\d+)<\/sup>/g, '$1 ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() : '')).join('\n') : ''}`).join('\n\n');
+  return `${s.title}\n${fmtDate(s.created)}\n\n` + s.points.map((p, i) => `${i + 1}. ${p.text}${p.sk ? '\n\n   ' + (p.sk.ti ? p.sk.ti + '\n' : '') + p.sk.kw.map(w => '   - ' + w).join('\n') + (p.sk.sum ? '\n   Riassunto: ' + p.sk.sum : '') : ''}${p.verses.length ? '\n' + p.verses.map(r => '   • ' + refLabel(r) + (withTexts ? ' — ' + vplain(r) : '')).join('\n') : ''}`).join('\n\n');
 }
 ACT.sercopy = async (el, e, d) => toast((await copyText(sermonText(sd(d), d.ctx.texts))) ? 'Scaletta copiata' : 'Impossibile copiare');
 ACT.sershare = (el, e, d) => shareText(sermonText(sd(d), d.ctx.texts), sd(d).title);
@@ -1532,6 +1562,171 @@ function askRef(cb) {
   i.onkeydown = e => { if (e.key === 'Enter') ACT.askok(null, null, d); };
 }
 ACT.askok = (el, e, d) => { const r = parseRef($('#askr', d).value); if (!r) return toast('Riferimento non riconosciuto'); const cb = d.ctx.cb; closeTop(); setTimeout(() => cb(r), 50); };
+
+/* ============ scaletta con Claude (v 3.5) ============
+   Per ogni punto Claude ricava dalle note un titolo, le parole chiave (una sotto l'altra, da leggere mentre si predica)
+   e un breve riassunto: point.sk = { ti, kw:[…], sum, h, ts } — h è l'impronta di note e versetti al momento della scaletta
+   (se cambia, la scaletta si segnala da aggiornare). Va nel backup insieme ai sermoni.
+   Chiamata diretta all'API di Claude con la chiave dell'utente, salvata SOLO in localStorage (lp_ckey): fuori dal backup.
+   Senza chiave: «Copia per Claude» e incolla della risposta (JSON o il testo a punti numerati). */
+const SK_MODEL = 'claude-sonnet-5-5', SK_KEY = 'lp_ckey';
+const skKey = () => { try { return localStorage.getItem(SK_KEY) || ''; } catch (e) { return ''; } };
+function skHash(p) { const t = p.text + '|' + p.verses.map(refLabel).join(';'); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+const SK_SYS = `Sei l'assistente di un predicatore evangelico italiano. Ricevi i punti numerati della scaletta di una sua predicazione: per ogni punto, le sue note (spesso dettate a voce, con errori di trascrizione: interpretale con buon senso) e i versetti collegati.
+Per ogni punto scrivi:
+- "titolo": da 2 a 6 parole che colgono l'idea centrale del punto;
+- "parole": da 4 a 9 parole chiave o frasi brevissime (da 2 a 7 parole ciascuna), nell'ordine in cui le idee compaiono nelle note, che gli servano da promemoria mentre predica: idee, immagini, esempi, testimonianze personali, domande, rimandi ad altri versetti citati nelle note. Usa le sue parole quando puoi;
+- "riassunto": una o due frasi brevi con il messaggio del punto.
+Regole: resta fedele alle note, non aggiungere idee, applicazioni o dottrine che lui non ha scritto; non ricopiare il testo dei versetti; niente emoji; italiano semplice e chiaro. Se le note di un punto sono vuote, basati sui versetti in modo molto sobrio.
+Rispondi solo con JSON valido, senza altro testo, in questa forma: {"punti":[{"n":1,"titolo":"…","parole":["…","…"],"riassunto":"…"}]}`;
+function skPrompt(s, pts) {
+  return `Predicazione: «${s.title}»\n\n` + pts.map(p => {
+    const vs = p.verses.map(r => { const t = vplain(r); return '- ' + refLabel(r) + (t && !/^Testo non disponibile/.test(t) ? ': ' + t : ''); }).join('\n');
+    return `PUNTO ${s.points.indexOf(p) + 1}\nNote:\n${p.text || '(nessuna nota)'}${vs ? '\nVersetti:\n' + vs : ''}`;
+  }).join('\n\n');
+}
+/* risposta di Claude → [{ n, titolo, parole, riassunto }]: JSON (anche dentro ```) oppure testo con punti numerati, elenchi e «Riassunto:» */
+function skParse(t) {
+  t = String(t || '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    try {
+      const j = JSON.parse(t.slice(a, b + 1)), l = Array.isArray(j) ? j : (j.punti || j.points);
+      if (Array.isArray(l)) return l.map((o, i) => ({ n: +(o.n || o.numero || i + 1), titolo: o.titolo || o.title || '', parole: o.parole || o.parole_chiave || o.keywords || [], riassunto: o.riassunto || o.summary || '' }));
+    } catch (e) {}
+  }
+  const out = []; let cur = null, inSum = false;
+  for (const line of t.split(/\r?\n/)) {
+    const raw = line.trim();
+    if (!raw || /^[-–—_*=]{3,}$/.test(raw)) { inSum = false; continue; }
+    const clean = raw.replace(/\*\*|__/g, '').replace(/^#+\s*/, '').trim();
+    let m = !/^[-•*·–]\s/.test(raw) && clean.match(/^(\d{1,2})\s*[.)]\s+(.+)$/);
+    if (m) { cur = { n: +m[1], titolo: m[2].replace(/^\*+|\*+$/g, '').trim(), parole: [], riassunto: '' }; out.push(cur); inSum = false; continue; }
+    if (!cur) continue;
+    const c2 = clean.replace(/^\*+/, '');
+    if ((m = c2.match(/^riassunto\s*\**\s*:\s*\**\s*(.*)$/i))) { cur.riassunto = m[1].replace(/^\*+|\*+$/g, '').trim(); inSum = true; continue; }
+    if ((m = c2.match(/^parole chiave\s*\**\s*:\s*\**\s*(.*)$/i))) { if (m[1]) cur.parole.push(...m[1].split(/\s+[·•]\s+|;\s*/)); inSum = false; continue; }
+    if ((m = raw.match(/^[-•*·–]\s+(.+)$/))) { cur.parole.push(m[1].replace(/\*\*/g, '').trim()); inSum = false; continue; }
+    if (inSum) cur.riassunto += ' ' + clean.replace(/^\*+|\*+$/g, '');
+    /* altre righe (riferimento del versetto, intestazioni): si ignorano */
+  }
+  return out;
+}
+/* at(n) → il punto a cui va la voce n della risposta */
+function skApply(s, list, at) {
+  let k = 0;
+  list.forEach((o, i) => {
+    const p = at(+o.n || i + 1); if (!p) return;
+    const kw = (Array.isArray(o.parole) ? o.parole : String(o.parole || '').split(/\n|\s+·\s+|;\s*/)).map(w => String(w).replace(/^[\s\-–•*·]+/, '').trim()).filter(Boolean);
+    const ti = String(o.titolo || '').trim(), sum = String(o.riassunto || '').trim();
+    if (!kw.length && !ti) return;
+    p.sk = { ti, kw, sum, h: skHash(p), ts: Date.now() }; k++;
+  });
+  if (k) touchS(s);
+  return k;
+}
+async function skCall(s, pts) {
+  const key = skKey(); if (!key) throw new Error('Manca la chiave API di Claude');
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 150000);
+  let r, j = null;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: SK_MODEL, max_tokens: 8000, system: SK_SYS, messages: [{ role: 'user', content: skPrompt(s, pts) }] })
+    });
+    j = await r.json().catch(() => null);
+  } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'Claude non ha risposto in tempo: riprova' : 'Serve la connessione a internet'); }
+  finally { clearTimeout(tm); }
+  if (!r.ok) {
+    const m = (j && j.error && j.error.message) || '';
+    throw new Error(r.status === 401 ? 'Chiave API non valida: controllala' : (r.status === 429 || r.status === 529 || r.status === 503) ? 'Claude è occupato: riprova tra poco' : /credit|billing|balance/i.test(m) ? 'Credito dell’API esaurito (console.anthropic.com)' : 'Errore ' + r.status + (m ? ': ' + m : ''));
+  }
+  const list = skParse(((j && j.content) || []).filter(x => x.type === 'text').map(x => x.text).join('\n'));
+  if (!list.length) throw new Error('Risposta non comprensibile: riprova');
+  return list;
+}
+/* genera la scaletta dei punti indicati (in ordine); i numeri della risposta si legano ai punti di partenza, anche se nel frattempo si spostano */
+async function skGen(sid, pts) {
+  const s = SER(sid), map = {};
+  pts.forEach(p => { map[s.points.indexOf(p) + 1] = p.id; });
+  const list = await skCall(s, pts), s2 = SER(sid);
+  if (!s2) throw new Error('Sermone non trovato');
+  return skApply(s2, list, n => map[n] && s2.points.find(p => p.id === map[n]));
+}
+const skRefresh = sid => layers.filter(l => l.fn === sermonFn && l.ctx.id === sid && l.isConnected).forEach(l => { l.ctx.sk = true; refreshLayer(l); });
+const skToText = k => [k.ti, ...k.kw, k.sum ? 'Riassunto: ' + k.sum : ''].filter(Boolean).join('\n');
+function skFromText(t) {
+  const L = t.split(/\r?\n/).map(x => x.trim().replace(/^[-–•*·]\s*/, '').trim()).filter(Boolean), i = L.findIndex(x => /^riassunto\s*:/i.test(x));
+  const head = i < 0 ? L : L.slice(0, i), sum = i < 0 ? '' : [L[i].replace(/^riassunto\s*:\s*/i, ''), ...L.slice(i + 1)].join(' ').trim();
+  return { ti: head[0] || '', kw: head.slice(1), sum };
+}
+function skHtml(p, c) {
+  const k = p.sk, P = c.predica;
+  if (!P && c.skEdit === p.id) return `<div class="sk"><div class="skh">${ic('spark')} Scaletta</div><textarea id="sktx" placeholder="Prima riga: il titolo&#10;Poi una parola chiave per riga&#10;Riassunto: …">${esc(skToText(k))}</textarea><div class="mut" style="margin:-2px 0 8px">Prima riga il titolo, poi una parola chiave per riga, in fondo «Riassunto: …»</div><div class="row"><button class="btn sm" data-act="sksave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="skcancel">Annulla</button></div></div>`;
+  const stale = !P && k.h !== skHash(p);
+  return `<div class="sk">${P ? '' : `<div class="skh">${ic('spark')} Scaletta</div>`}${k.ti ? `<div class="skt">${esc(k.ti)}</div>` : ''}<ul>${k.kw.map(w => `<li>${linkRefs(esc(w))}</li>`).join('')}</ul>${k.sum ? `<div class="sks">${esc(k.sum)}</div>` : ''}${stale ? '<div class="skw">Le note sono cambiate dopo la scaletta: tocca «Rigenera» per aggiornarla</div>' : ''}${P ? '' : `<div class="row w" style="margin-top:8px"><button class="btn sec sm" data-act="skedit" data-id="${p.id}">${ic('pen')} Modifica</button><button class="btn sec sm" data-act="skredo" data-id="${p.id}">${ic('spark')} Rigenera</button><button class="btn sec sm" data-act="skdel" data-id="${p.id}" aria-label="Elimina la scaletta">${ic('trash')}</button></div>`}</div>`;
+}
+ACT.sersk = (el, e, d) => { d.ctx.sk = d.ctx.sk === false; refreshLayer(d); };
+ACT.sktx = (el, e, d) => { const o = d.ctx.skOpen = d.ctx.skOpen || {}; o[el.dataset.id] = !o[el.dataset.id]; refreshLayer(d); };
+ACT.skedit = (el, e, d) => { d.ctx.skEdit = el.dataset.id; refreshLayer(d); const t = $('#sktx', d); if (t) t.focus(); };
+ACT.skcancel = (el, e, d) => { d.ctx.skEdit = null; refreshLayer(d); };
+ACT.sksave = (el, e, d) => {
+  const p = pt(d, el.dataset.id), k = skFromText($('#sktx', d).value);
+  if (k.ti || k.kw.length || k.sum) p.sk = Object.assign(k, { h: skHash(p), ts: Date.now() }); else delete p.sk;
+  touchS(sd(d)); d.ctx.skEdit = null; refreshLayer(d);
+};
+ACT.skdel = (el, e, d) => { if (!confirmed(el, 'Elimina?')) return; delete pt(d, el.dataset.id).sk; touchS(sd(d)); refreshLayer(d); };
+/* rigenera un solo punto (senza chiave si apre il foglio con «Copia per Claude») */
+ACT.skredo = async (el, e, d) => {
+  if (!skKey()) return ACT.skopen(el, e, d);
+  if (d.ctx._skBusy) return;
+  const sid = d.ctx.id, p = pt(d, el.dataset.id); if (!p) return;
+  d.ctx._skBusy = true; el.disabled = true; el.textContent = 'Claude sta scrivendo…';
+  try { const k = await skGen(sid, [p]); toast(k ? 'Scaletta aggiornata' : 'Nessuna risposta per questo punto'); } catch (er) { toast(er.message); }
+  d.ctx._skBusy = false; skRefresh(sid);
+};
+ACT.skopen = (el, e, d) => openLayer('sheet', skSheetFn, { ctx: { sid: d.ctx.id, keyEdit: !skKey() } });
+function skSheetFn(d) {
+  const c = d.ctx, s = SER(c.sid); if (!s) return '<div class="empty">Sermone non trovato</div>';
+  const key = skKey(), n = s.points.length, chg = s.points.filter(p => !p.sk || p.sk.h !== skHash(p)).length;
+  const keyBox = c.keyEdit ? `<label class="l">Chiave API di Claude</label><input type="password" id="skkey" placeholder="sk-ant-…" autocomplete="off"><div class="mut" style="margin-top:6px">La crei su console.anthropic.com (API Keys). Resta solo su questo telefono: non va nel backup.</div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="skkeysave">${ic('check')} Salva chiave</button>${key ? '<button class="btn sec sm" data-act="skkeycancel">Annulla</button>' : ''}</div>`
+    : `<div class="row"><span class="mut" style="flex:1">Chiave API salvata (…${esc(key.slice(-4))})</span><button class="btn sec sm" data-act="skkeyedit">${ic('pen')} Cambia</button><button class="btn sec sm" data-act="skkeydel" aria-label="Rimuovi la chiave">${ic('trash')}</button></div>`;
+  const gen = !n ? '<div class="mut">Il sermone non ha ancora punti.</div>'
+    : c.busy ? `<div class="skbusy">Claude sta scrivendo la scaletta di ${c.busy} punt${c.busy === 1 ? 'o' : 'i'}…</div>`
+    : key ? `<div class="row w"><button class="btn" data-act="skgo" data-all="1">${ic('spark')} Tutti i punti (${n})</button>${chg && chg < n ? `<button class="btn sec" data-act="skgo">Solo nuovi o cambiati (${chg})</button>` : ''}</div>` : '';
+  return `<h2 class="t" style="display:flex;align-items:center;gap:8px">${ic('spark')} Scaletta con Claude</h2><div class="mut" style="margin-bottom:12px">Per ogni punto: un titolo, le parole chiave una sotto l'altra e un breve riassunto, ricavati dalle tue note. Poi puoi modificarli.</div>${gen}${c.err ? `<div class="hint" style="margin-top:10px">${esc(c.err)}</div>` : ''}<div style="margin-top:14px">${keyBox}</div>
+    <label class="l" style="margin-top:22px">Senza chiave</label><div class="mut">Copia la richiesta, incollala in una chat con Claude, poi incolla qui sotto la risposta.</div><div class="row" style="margin:8px 0"><button class="btn sec sm" data-act="skcopy">${ic('copy')} Copia per Claude</button></div><textarea id="skpaste" placeholder="Incolla qui la risposta di Claude"></textarea><div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="skpasteok">${ic('check')} Applica</button></div>`;
+}
+/* chiude il foglio (se è ancora in cima) e mostra la scaletta nel sermone */
+function skDone(d, sid, k) {
+  if (d.isConnected && layers[layers.length - 1] === d) closeTop();
+  skRefresh(sid); toast(`Scaletta pronta: ${k} punt${k === 1 ? 'o' : 'i'}`);
+}
+ACT.skgo = async (el, e, d) => {
+  const c = d.ctx, s = SER(c.sid); if (!s || c.busy) return;
+  const pts = el.dataset.all ? s.points.slice() : s.points.filter(p => !p.sk || p.sk.h !== skHash(p));
+  if (!pts.length) return;
+  c.busy = pts.length; c.err = ''; refreshLayer(d);
+  try { const k = await skGen(c.sid, pts); c.busy = 0; if (!k) throw new Error('Nessun punto nella risposta: riprova'); skDone(d, c.sid, k); }
+  catch (er) { c.busy = 0; c.err = er.message; if (d.isConnected) refreshLayer(d); else toast(er.message); }
+};
+ACT.skkeysave = (el, e, d) => {
+  const v = $('#skkey', d).value.trim(); if (!v) return toast('Incolla la chiave');
+  try { localStorage.setItem(SK_KEY, v); } catch (er) { return toast('Impossibile salvare la chiave'); }
+  d.ctx.keyEdit = false; d.ctx.err = /^sk-/.test(v) ? '' : 'La chiave di solito inizia con «sk-ant-»: controlla di averla copiata tutta'; refreshLayer(d); toast('Chiave salvata');
+};
+ACT.skkeyedit = (el, e, d) => { d.ctx.keyEdit = true; refreshLayer(d); const i = $('#skkey', d); if (i) i.focus(); };
+ACT.skkeycancel = (el, e, d) => { d.ctx.keyEdit = false; refreshLayer(d); };
+ACT.skkeydel = (el, e, d) => { if (!confirmed(el, 'Rimuovi?')) return; try { localStorage.removeItem(SK_KEY); } catch (er) {} d.ctx.keyEdit = true; refreshLayer(d); };
+ACT.skcopy = async (el, e, d) => { const s = SER(d.ctx.sid); if (!s || !s.points.length) return toast('Il sermone non ha punti'); toast((await copyText(SK_SYS + '\n\n' + skPrompt(s, s.points))) ? 'Copiato: incollalo in una chat con Claude' : 'Impossibile copiare'); };
+ACT.skpasteok = (el, e, d) => {
+  const s = SER(d.ctx.sid), t = $('#skpaste', d).value; if (!s) return;
+  if (!t.trim()) return toast('Incolla prima la risposta di Claude');
+  const k = skApply(s, skParse(t), n => s.points[n - 1]);
+  if (!k) { d.ctx.err = 'Non trovo punti numerati nella risposta incollata'; const v = t; refreshLayer(d); $('#skpaste', d).value = v; return; }
+  $('#skpaste', d).defaultValue = $('#skpaste', d).value; skDone(d, d.ctx.sid, k);
+};
 
 /* dal testo al sermone */
 ACT.tosermon = () => openToSermon({ refs: selRefs() });
