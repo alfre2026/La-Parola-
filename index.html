@@ -140,6 +140,27 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-we
 .pt .tx .cut::before{content:'';position:absolute;left:-6px;right:-4px;top:-8px;bottom:-8px;border-radius:9px}
 .pt .tx .cut:active::before{background:var(--accsoft)}
 .pt.newpt{animation:np 1.8s ease-out}
+/* sermone a pagine (v 3.7) */
+.sphead{position:sticky;top:0;z-index:6;background:var(--bar)}
+.sphead .pg-head{position:static}
+.dark .sphead{background:#151518}
+.sptabs{display:flex;gap:6px;overflow-x:auto;padding:7px 10px 8px;border-bottom:1px solid var(--line);scrollbar-width:none}.sptabs::-webkit-scrollbar{display:none}
+.spt{flex:none;max-width:46vw;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:4px 11px 4px 4px;font-size:13.5px;white-space:nowrap;overflow:hidden}
+.spt.nolab{padding-right:4px}
+.spt b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accsoft);color:var(--acc);font:700 13px system-ui;display:inline-flex;align-items:center;justify-content:center}
+.spt span{overflow:hidden;text-overflow:ellipsis}
+.spt.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}.spt.on b{background:#fff;color:var(--acc)}
+.t-scuro .spt.on,.dark .spt.on,.dark .chip.on{color:#1b1b1b}
+.spnav{position:fixed;left:0;right:0;bottom:0;max-width:760px;margin:0 auto;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bar);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(60,40,10,.12)}
+.spnav button{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:14px;background:var(--accsoft);color:var(--acc);font-weight:700;font-size:16px;white-space:nowrap}
+.spnav button:disabled{opacity:.3}
+.spnav button:active{filter:brightness(.9)}
+.spnav .cnt{flex:none;min-width:56px;text-align:center;font-weight:700;font-size:15px}
+.spnav svg.i{width:24px;height:24px;flex:none}
+.layer.page.paged .panel{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.sppage.in-l{animation:spl .22s ease-out}.sppage.in-r{animation:spr .22s ease-out}
+@keyframes spl{from{transform:translateX(44px);opacity:.25}to{transform:none;opacity:1}}
+@keyframes spr{from{transform:translateX(-44px);opacity:.25}to{transform:none;opacity:1}}
 /* scaletta scritta da Claude (v 3.5): titolo, parole chiave una sotto l'altra, riassunto */
 .sk{border-left:3px solid var(--acc);background:var(--accsoft);border-radius:0 12px 12px 0;padding:8px 12px 10px;margin:8px 0 10px}
 .sk .skh{display:flex;align-items:center;gap:6px;font:600 12px system-ui;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
@@ -172,6 +193,7 @@ input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--c
 .navp.sh{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 .navp.on{opacity:.97;visibility:visible;transform:none}
 .navp.on.hid{opacity:0;visibility:hidden;transform:translateY(12px)}
+.navp.lay.pgd{bottom:calc(84px + env(safe-area-inset-bottom))}
 .navp button{width:44px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--acc)}
 .navp button:active{background:var(--accsoft)}
 .navp button:disabled{opacity:.28}
@@ -341,6 +363,8 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
   <symbol id="i-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-pages" viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="16" rx="2"/><path d="M8 2h10a2 2 0 0 1 2 2v13"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="9 4 4 9 9 14"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
@@ -603,7 +627,7 @@ function navUI(show) {
   const top = layers[layers.length - 1];
   const okTop = !top || (navOn(top.nav, top) && !top.classList.contains('dark'));   /* sopra una nota (pannello dal basso) stanno in alto */
   const on = (NAV.back.length || NAV.fwd.length) && okTop && !_navTyping && !$('#sheet').classList.contains('on');
-  p.classList.toggle('on', !!on); p.classList.toggle('lay', !!top); p.classList.toggle('sh', !!top && top.classList.contains('sheet'));
+  p.classList.toggle('on', !!on); p.classList.toggle('lay', !!top); p.classList.toggle('sh', !!top && top.classList.contains('sheet')); p.classList.toggle('pgd', !!top && top.classList.contains('paged'));
   if (show) { p.classList.remove('hid'); _navQuiet = Date.now() + 900; }
   p.children[0].disabled = !NAV.back.length; p.children[1].disabled = !NAV.fwd.length;
 }
@@ -621,7 +645,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.6';
+const APP_VER = 'v 3.7';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -1471,7 +1495,7 @@ ACT.sernew = () => openLayer('sheet', () => `<h2 class="t">Nuovo sermone</h2><la
 function newSermon(title) { const s = { id: uid(), title: title || 'Senza titolo', created: Date.now(), updated: Date.now(), points: [] }; D.sermons.push(s); save(); return s; }
 ACT.sercreate = (el, e, d) => { const s = newSermon($('#sntitle', d).value.trim()); closeTop(); renderSermons(); setTimeout(() => openSermon(s.id), 80); };
 ACT.seropen = el => openSermon(el.dataset.id);
-function openSermon(id) { return openLayer('page', sermonFn, { ctx: { id, predica: false, texts: true, edit: null, title: false } }); }
+function openSermon(id, pi) { return openLayer('page', sermonFn, { ctx: { id, predica: false, texts: true, edit: null, title: false, pages: !!D.settings.serPages, pi: pi || null }, mount: sermonMount }); }
 function vquote(r) {
   let h = '';
   for (let c = r.c1; c <= r.c2; c++) { const max = nCh(r.bk) ? (BIBLE[r.bk].chapters[c - 1] || []).length : 0; const a = c === r.c1 ? r.v1 : 1, b = Math.min(c === r.c2 ? r.v2 : 999, max); for (let v = a; v <= b; v++) h += `<sup>${v}</sup>${esc(verseTxt(r.bk, c, v))} `; }
@@ -1479,12 +1503,14 @@ function vquote(r) {
 }
 function sermonFn(d) {
   const c = d.ctx, s = SER(c.id), P = c.predica; d.classList.toggle('dark', P);
+  const PG = !!(c.pages && s && s.points.length); d.classList.toggle('paged', PG);
   if (!s) return '<div class="empty">Sermone non trovato</div>';
-  const head = `<div class="pg-head"><button class="ib" data-act="close" aria-label="Indietro">${ic('back')}</button><h2>${esc(s.title)}</h2><button class="btn sm ${P ? '' : 'sec'}" data-act="serpredica">${P ? ic('x') + ' Esci' : ic('play') + ' Predica'}</button></div>`;
+  const head = `<div class="pg-head"><button class="ib" data-act="close" aria-label="Indietro">${ic('back')}</button><h2>${esc(s.title)}</h2>${s.points.length > 1 ? `<button class="ib" data-act="serview" data-v="${c.pages ? 0 : 1}" aria-label="${c.pages ? 'Uno sotto l’altro' : 'A pagine'}" style="color:var(--acc)">${ic(c.pages ? 'list' : 'pages')}</button>` : ''}<button class="btn sm ${P ? '' : 'sec'}" data-act="serpredica">${P ? ic('x') + ' Esci' : ic('play') + ' Predica'}</button></div>`;
   const titleBox = c.title ? `<div class="card"><input type="text" id="sttitle" value="${esc(s.title)}"><div class="row" style="margin-top:10px"><button class="btn sm" data-act="sertsave">${ic('check')} Salva</button><button class="btn sec sm" data-act="sertcancel">Annulla</button></div></div>` : '';
   const hasSk = s.points.some(p => p.sk), showSk = hasSk && c.sk !== false, open = c.skOpen || {};
-  const tools = `<div class="chips" style="padding-bottom:0">${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
-  const pts = s.points.map((p, i) => {
+  const view = `<button class="chip${c.pages ? '' : ' on'}" data-act="serview" data-v="0">${ic('list')} Uno sotto l’altro</button><button class="chip${c.pages ? ' on' : ''}" data-act="serview" data-v="1">${ic('pages')} A pagine</button>`;
+  const tools = `<div class="chips" style="padding-bottom:0">${view}${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
+  const card = (p, i) => {
     const editing = c.edit === p.id, skOn = showSk && p.sk;
     const txt = `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text)) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div>`;
     /* in Predica, con la scaletta: titolo e parole chiave al posto delle note, che si aprono con «Testo completo» */
@@ -1494,9 +1520,65 @@ function sermonFn(d) {
     return `<div class="card pt" data-pid="${p.id}"><div class="row"><span class="n">${i + 1}</span><span class="sp"></span>${P ? '' : `<button class="ib" data-act="ptup" data-id="${p.id}" ${i ? '' : 'disabled style="opacity:.3"'}>${ic('up')}</button><button class="ib" data-act="ptdown" data-id="${p.id}" ${i < s.points.length - 1 ? '' : 'disabled style="opacity:.3"'}>${ic('down')}</button><button class="ib" data-act="ptdel" data-id="${p.id}">${ic('trash')}</button>`}</div>
     ${body}
     <div style="margin-top:10px">${p.verses.map((r, j) => `<div><span class="vchip"><span data-act="vgo" data-bk="${r.bk}" data-c="${r.c1}" data-v="${r.v1 === 1 && r.v2 === 999 ? 0 : r.v1}">${esc(refLabel(r))}</span>${P ? '' : `<button data-act="vdel" data-id="${p.id}" data-j="${j}" aria-label="Rimuovi">${ic('x')}</button>`}</span>${c.texts ? `<div class="vquote">${vquote(r)}</div>` : ''}</div>`).join('')}${P ? '' : `<button class="btn sec sm" data-act="vadd" data-id="${p.id}" style="margin-top:6px">${ic('plus')} Versetto</button>`}</div></div>`;
-  }).join('');
-  return head + titleBox + tools + (pts || `<div class="empty">Nessun punto. Aggiungine uno, oppure trasferisci dei versetti dal testo.</div>`) + (P ? '' : `<div style="padding:4px 14px 20px"><button class="btn block" data-act="ptadd">${ic('plus')} Aggiungi punto</button></div>`);
+  };
+  const add = P ? '' : `<div style="padding:4px 14px 20px"><button class="btn block" data-act="ptadd">${ic('plus')} Aggiungi punto</button></div>`;
+  if (!PG) return head + titleBox + tools + (s.points.map(card).join('') || `<div class="empty">Nessun punto. Aggiungine uno, oppure trasferisci dei versetti dal testo.</div>`) + add;
+  /* a pagine: un punto per pagina, numeri dei punti in alto (fissi), pulsanti grandi ‹ › in basso, scorrimento col dito */
+  const n = s.points.length, k = spIdx(c, s);
+  const tabs = `<div class="sptabs">${s.points.map((q, i) => { const l = spLabel(q); return `<button class="spt${i === k ? ' on' : ''}${l ? '' : ' nolab'}" data-act="sppg" data-i="${i}"><b>${i + 1}</b>${l ? `<span>${esc(l)}</span>` : ''}</button>`; }).join('')}</div>`;
+  const nav = `<div class="spnav"><button data-act="spstep" data-s="-1" aria-label="Punto precedente" ${k ? '' : 'disabled'}>${ic('left')}${k ? ' Punto ' + k : ''}</button><span class="cnt">${k + 1} / ${n}</span><button data-act="spstep" data-s="1" aria-label="Punto successivo" ${k < n - 1 ? '' : 'disabled'}>${k < n - 1 ? 'Punto ' + (k + 2) + ' ' : ''}${ic('right')}</button></div>`;
+  return `<div class="sphead">${head}${tabs}</div>` + titleBox + tools + `<div class="sppage">${card(s.points[k], k)}</div>` + add + nav;
 }
+/* sermone a pagine (v 3.7): ctx.pages = vista a pagine (la scelta si ricorda in D.settings.serPages), ctx.pi = id del punto mostrato, ctx.pk = sua posizione (se il punto sparisce si resta lì) */
+function spIdx(c, s) {
+  let i = s.points.findIndex(p => p.id === c.pi);
+  if (i < 0) i = Math.max(0, Math.min(c.pk || 0, s.points.length - 1));
+  c.pi = s.points[i] ? s.points[i].id : null; c.pk = i;
+  return i;
+}
+/* etichetta della linguetta: titolo della scaletta, altrimenti l'inizio del testo, altrimenti il primo versetto */
+function spLabel(p) {
+  const t = (p.sk && p.sk.ti) || (p.text || '').replace(/^[\s.•·․\u200b-\u200f\u2060]+/, '').split(/\n/)[0].trim() || (p.verses[0] ? refLabel(p.verses[0]) : '');
+  return t.length > 40 ? t.slice(0, 39).trimEnd() + '…' : t;
+}
+function spGo(d, k) {
+  const s = sd(d), c = d.ctx; if (!s || !s.points.length) return;
+  const cur = spIdx(c, s); k = Math.max(0, Math.min(s.points.length - 1, k)); if (k === cur) return;
+  if ($$('textarea, input[type=text]', d).some(x => x.value !== x.defaultValue)) return toast('Prima salva il testo che stai scrivendo');
+  c.pi = s.points[k].id; c.pk = k; c.edit = null;
+  refreshLayer(d);
+  const pan = $('.panel', d), pg = $('.sppage', d), hd = $('.sphead', d);
+  if (pan && pg) pan.scrollTop = Math.min(pan.scrollTop, Math.max(0, pg.offsetTop - (hd ? hd.offsetHeight : 0) - 6));   /* il punto nuovo si legge dall'inizio */
+  if (pg) pg.classList.add(k > cur ? 'in-l' : 'in-r');
+}
+function sermonMount(d) {
+  const pg = $('.sppage', d); if (!pg) return;
+  const tb = $('.sptabs', d), on = tb && $('.spt.on', tb);
+  if (on) { tb.scrollLeft = d._tbx || 0; tb.scrollTo({ left: Math.max(0, on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' }); tb.addEventListener('scroll', () => { d._tbx = tb.scrollLeft; }, { passive: true }); }
+  /* scorrimento orizzontale col dito sul punto: pagina successiva / precedente (non mentre si scrive o si seleziona del testo) */
+  let sx = 0, sy = 0, st = 0, ok = false;
+  pg.addEventListener('touchstart', e => { const t = e.touches[0]; ok = e.touches.length === 1 && !e.target.closest('textarea, input'); sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+  pg.addEventListener('touchend', e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (d.ctx.edit || Date.now() - st > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const sel = getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return;
+    spGo(d, spIdx(d.ctx, sd(d)) + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+}
+ACT.sppg = (el, e, d) => spGo(d, +el.dataset.i);
+ACT.spstep = (el, e, d) => spGo(d, spIdx(d.ctx, sd(d)) + +el.dataset.s);
+/* «Uno sotto l'altro» / «A pagine»: si resta sullo stesso punto (dall'elenco, quello in cima allo schermo) */
+ACT.serview = (el, e, d) => {
+  const v = el.dataset.v === '1', c = d.ctx; if (!!c.pages === v) return;
+  if ($$('textarea, input[type=text]', d).some(x => x.value !== x.defaultValue)) return toast('Prima salva il testo che stai scrivendo');
+  const pan = $('.panel', d), hd = () => $('.sphead', d) || $('.pg-head', d);
+  if (v && pan) { const y = pan.getBoundingClientRect().top + (hd() ? hd().offsetHeight : 54) + 40, cd = $$('.pt', d).find(x => x.getBoundingClientRect().bottom > y); if (cd) c.pi = cd.dataset.pid; }
+  c.pages = v; c.edit = null; D.settings.serPages = v; save(); refreshLayer(d);
+  if (!pan) return;
+  const p2 = $('.panel', d), cd = !v && c.pi && $(`.pt[data-pid="${c.pi}"]`, d);
+  if (v) p2.scrollTop = 0; else if (cd) p2.scrollTop = Math.max(0, cd.offsetTop - (hd() ? hd().offsetHeight : 0) - 8);
+};
 const sd = d => SER(d.ctx.id), pt = (d, id) => sd(d).points.find(p => p.id === id);
 ACT.serpredica = (el, e, d) => { d.ctx.predica = !d.ctx.predica; d.ctx.edit = null; refreshLayer(d); };
 ACT.sertexts = (el, e, d) => { d.ctx.texts = !d.ctx.texts; refreshLayer(d); };
@@ -1506,7 +1588,7 @@ ACT.sertsave = (el, e, d) => { sd(d).title = $('#sttitle', d).value.trim() || 'S
 ACT.ptedit = (el, e, d) => { d.ctx.edit = el.dataset.id; refreshLayer(d); const t = $('#pttx', d); if (t) t.focus(); };
 ACT.ptcancel = (el, e, d) => { d.ctx.edit = null; refreshLayer(d); };
 ACT.ptsave = (el, e, d) => { pt(d, el.dataset.id).text = $('#pttx', d).value.trim(); touchS(sd(d)); d.ctx.edit = null; refreshLayer(d); };
-ACT.ptadd = (el, e, d) => { const p = { id: uid(), text: '', verses: [] }; sd(d).points.push(p); touchS(sd(d)); d.ctx.edit = p.id; refreshLayer(d); const t = $('#pttx', d); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } };
+ACT.ptadd = (el, e, d) => { const p = { id: uid(), text: '', verses: [] }; sd(d).points.push(p); touchS(sd(d)); d.ctx.edit = p.id; d.ctx.pi = p.id; refreshLayer(d); const t = $('#pttx', d); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } };
 ACT.ptdel = (el, e, d) => { if (!confirmed(el, 'Sicuro?')) return; const s = sd(d); s.points = s.points.filter(p => p.id !== el.dataset.id); touchS(s); refreshLayer(d); };
 const mv = (d, id, dir) => { const a = sd(d).points, i = a.findIndex(p => p.id === id), j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; touchS(sd(d)); refreshLayer(d); };
 /* divisione di un punto: si può staccare un nuovo punto da ogni frase che inizia con «.» —
@@ -1786,7 +1868,7 @@ ACT.topt = (el, e, d) => {
   toastAction(`${dup ? 'Nota già presente' : 'Nota aggiunta'} in «${t}» · punto ${n} · tocca per aprire`, () => {
     const ts = $('#toast'); ts.classList.remove('on'); ts.style.pointerEvents = ''; ts.onclick = null;
     if (!SER(sid)) return;
-    setTimeout(() => { const ld = openSermon(sid), c = ld && $(`.pt[data-pid="${ptid}"]`, ld); if (c) { c.classList.add('newpt'); c.scrollIntoView({ block: 'center' }); } }, 80);
+    setTimeout(() => { const ld = openSermon(sid, ptid), c = ld && $(`.pt[data-pid="${ptid}"]`, ld); if (c) { c.classList.add('newpt'); c.scrollIntoView({ block: 'center' }); } }, 80);
   }, 6000);
 };
 /* ============ commentari ============ */
