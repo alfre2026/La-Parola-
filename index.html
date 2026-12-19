@@ -178,6 +178,13 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-we
 .dark .sk li::before{width:8px;height:8px;top:calc(2px + .725em)}
 .dark .sk .sks{font-size:calc(var(--fs) - 1px)}
 .sktog{margin:2px 0 8px}
+.pt .pti{flex:1;min-width:0;font-family:var(--hand);color:var(--pen);font-weight:700;font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+.dark .pt .pti{color:var(--acc);font-size:calc(var(--fs) + 5px)}
+.pt .ntg{color:var(--mute)}
+.pt .ntg.off{background:var(--accsoft);color:var(--acc)}
+#ptti{margin-top:8px;font-family:var(--hand);font-weight:700;font-size:20px;color:var(--pen)}
+.vti{font-family:var(--hand);color:var(--pen);font-weight:700;font-size:19px;line-height:1.3;margin:8px 0 1px;overflow-wrap:anywhere}
+.dark .vti{color:#e9dcc0;font-size:calc(var(--fs) + 2px)}
 .skbusy{display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--acc);font-weight:600}
 .skbusy::before{content:'';width:18px;height:18px;border-radius:50%;border:2.5px solid var(--accsoft);border-top-color:var(--acc);animation:skspin .8s linear infinite}
 @keyframes skspin{to{transform:rotate(360deg)}}
@@ -645,7 +652,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.7';
+const APP_VER = 'v 3.8';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -1508,18 +1515,24 @@ function sermonFn(d) {
   const head = `<div class="pg-head"><button class="ib" data-act="close" aria-label="Indietro">${ic('back')}</button><h2>${esc(s.title)}</h2>${s.points.length > 1 ? `<button class="ib" data-act="serview" data-v="${c.pages ? 0 : 1}" aria-label="${c.pages ? 'Uno sotto l’altro' : 'A pagine'}" style="color:var(--acc)">${ic(c.pages ? 'list' : 'pages')}</button>` : ''}<button class="btn sm ${P ? '' : 'sec'}" data-act="serpredica">${P ? ic('x') + ' Esci' : ic('play') + ' Predica'}</button></div>`;
   const titleBox = c.title ? `<div class="card"><input type="text" id="sttitle" value="${esc(s.title)}"><div class="row" style="margin-top:10px"><button class="btn sm" data-act="sertsave">${ic('check')} Salva</button><button class="btn sec sm" data-act="sertcancel">Annulla</button></div></div>` : '';
   const hasSk = s.points.some(p => p.sk), showSk = hasSk && c.sk !== false, open = c.skOpen || {};
+  /* note nascoste (v 3.8): restano numero, titolo e versetti di ogni punto; l'icona della nota sul punto le riapre (solo quel punto) */
+  const hideN = !!D.settings.serHideNotes, nOpen = c.nOpen || {};
   const view = `<button class="chip${c.pages ? '' : ' on'}" data-act="serview" data-v="0">${ic('list')} Uno sotto l’altro</button><button class="chip${c.pages ? ' on' : ''}" data-act="serview" data-v="1">${ic('pages')} A pagine</button>`;
-  const tools = `<div class="chips" style="padding-bottom:0">${view}${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
+  const tools = `<div class="chips" style="padding-bottom:0">${view}${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip${hideN ? ' on' : ''}" data-act="sernotes">${ic('note')} ${hideN ? 'Note: nascoste' : 'Note: sì'}</button><button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
   const card = (p, i) => {
-    const editing = c.edit === p.id, skOn = showSk && p.sk;
+    const editing = c.edit === p.id, skOn = showSk && p.sk, hasN = !!(p.text || p.sk);
+    const shown = editing || (nOpen[p.id] ?? !hideN);
     const txt = `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text)) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div>`;
     /* in Predica, con la scaletta: titolo e parole chiave al posto delle note, che si aprono con «Testo completo» */
-    const body = editing ? `<textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti… (@ per richiamare un passo)">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>`
+    const body = editing ? `<input type="text" id="ptti" maxlength="100" placeholder="Titolo del punto (facoltativo)" value="${esc(p.title || '')}" autocomplete="off"><textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti… (@ per richiamare un passo)">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>`
+      : !shown ? ''
       : P && skOn ? skHtml(p, c) + (p.text ? `<button class="chip sktog" data-act="sktx" data-id="${p.id}">${open[p.id] ? 'Nascondi il testo' : 'Testo completo'}</button>${open[p.id] ? txt : ''}` : '')
       : txt + `<button class="btn sec sm" data-act="ptedit" data-id="${p.id}">${ic('pen')} Modifica</button>` + (skOn ? skHtml(p, c) : '');
-    return `<div class="card pt" data-pid="${p.id}"><div class="row"><span class="n">${i + 1}</span><span class="sp"></span>${P ? '' : `<button class="ib" data-act="ptup" data-id="${p.id}" ${i ? '' : 'disabled style="opacity:.3"'}>${ic('up')}</button><button class="ib" data-act="ptdown" data-id="${p.id}" ${i < s.points.length - 1 ? '' : 'disabled style="opacity:.3"'}>${ic('down')}</button><button class="ib" data-act="ptdel" data-id="${p.id}">${ic('trash')}</button>`}</div>
+    /* icona della nota: evidenziata quando le note del punto sono nascoste (toccandola si aprono) */
+    const ntg = editing || (P && !hasN) ? '' : `<button class="ib ntg${!shown && hasN ? ' off' : ''}" data-act="ptnotes" data-id="${p.id}" aria-label="${shown ? 'Nascondi le note' : 'Mostra le note'}">${ic('note')}</button>`;
+    return `<div class="card pt" data-pid="${p.id}"><div class="row"><span class="n">${i + 1}</span>${p.title ? `<span class="pti">${esc(p.title)}</span>` : '<span class="sp"></span>'}${ntg}${P ? '' : `<button class="ib" data-act="ptup" data-id="${p.id}" ${i ? '' : 'disabled style="opacity:.3"'}>${ic('up')}</button><button class="ib" data-act="ptdown" data-id="${p.id}" ${i < s.points.length - 1 ? '' : 'disabled style="opacity:.3"'}>${ic('down')}</button><button class="ib" data-act="ptdel" data-id="${p.id}">${ic('trash')}</button>`}</div>
     ${body}
-    <div style="margin-top:10px">${p.verses.map((r, j) => `<div><span class="vchip"><span data-act="vgo" data-bk="${r.bk}" data-c="${r.c1}" data-v="${r.v1 === 1 && r.v2 === 999 ? 0 : r.v1}">${esc(refLabel(r))}</span>${P ? '' : `<button data-act="vdel" data-id="${p.id}" data-j="${j}" aria-label="Rimuovi">${ic('x')}</button>`}</span>${c.texts ? `<div class="vquote">${vquote(r)}</div>` : ''}</div>`).join('')}${P ? '' : `<button class="btn sec sm" data-act="vadd" data-id="${p.id}" style="margin-top:6px">${ic('plus')} Versetto</button>`}</div></div>`;
+    <div style="margin-top:${body ? 10 : 4}px">${p.verses.map((r, j) => `<div>${r.t ? `<div class="vti"${P ? '' : ` data-act="vti" data-id="${p.id}" data-j="${j}"`}>${esc(r.t)}</div>` : ''}<span class="vchip"><span data-act="vgo" data-bk="${r.bk}" data-c="${r.c1}" data-v="${r.v1 === 1 && r.v2 === 999 ? 0 : r.v1}">${esc(refLabel(r))}</span>${P ? '' : `<button data-act="vti" data-id="${p.id}" data-j="${j}" aria-label="Titolo del versetto">${ic('type')}</button><button data-act="vdel" data-id="${p.id}" data-j="${j}" aria-label="Rimuovi">${ic('x')}</button>`}</span>${c.texts ? `<div class="vquote">${vquote(r)}</div>` : ''}</div>`).join('')}${P ? '' : `<button class="btn sec sm" data-act="vadd" data-id="${p.id}" style="margin-top:6px">${ic('plus')} Versetto</button>`}</div></div>`;
   };
   const add = P ? '' : `<div style="padding:4px 14px 20px"><button class="btn block" data-act="ptadd">${ic('plus')} Aggiungi punto</button></div>`;
   if (!PG) return head + titleBox + tools + (s.points.map(card).join('') || `<div class="empty">Nessun punto. Aggiungine uno, oppure trasferisci dei versetti dal testo.</div>`) + add;
@@ -1538,7 +1551,7 @@ function spIdx(c, s) {
 }
 /* etichetta della linguetta: titolo della scaletta, altrimenti l'inizio del testo, altrimenti il primo versetto */
 function spLabel(p) {
-  const t = (p.sk && p.sk.ti) || (p.text || '').replace(/^[\s.•·․\u200b-\u200f\u2060]+/, '').split(/\n/)[0].trim() || (p.verses[0] ? refLabel(p.verses[0]) : '');
+  const t = p.title || (p.sk && p.sk.ti) || (p.text || '').replace(/^[\s.•·․\u200b-\u200f\u2060]+/, '').split(/\n/)[0].trim() || (p.verses[0] ? refLabel(p.verses[0]) : '');
   return t.length > 40 ? t.slice(0, 39).trimEnd() + '…' : t;
 }
 function spGo(d, k) {
@@ -1585,10 +1598,32 @@ ACT.sertexts = (el, e, d) => { d.ctx.texts = !d.ctx.texts; refreshLayer(d); };
 ACT.sertedit = (el, e, d) => { d.ctx.title = true; refreshLayer(d); };
 ACT.sertcancel = (el, e, d) => { d.ctx.title = false; refreshLayer(d); };
 ACT.sertsave = (el, e, d) => { sd(d).title = $('#sttitle', d).value.trim() || 'Senza titolo'; touchS(sd(d)); d.ctx.title = false; refreshLayer(d); renderSermons(); };
-ACT.ptedit = (el, e, d) => { d.ctx.edit = el.dataset.id; refreshLayer(d); const t = $('#pttx', d); if (t) t.focus(); };
+/* il punto che si scrive resta aperto anche con le note nascoste */
+const ptKeep = (d, id) => { (d.ctx.nOpen = d.ctx.nOpen || {})[id] = true; };
+ACT.ptedit = (el, e, d) => { d.ctx.edit = el.dataset.id; ptKeep(d, el.dataset.id); refreshLayer(d); const t = $('#pttx', d); if (t) t.focus(); };
 ACT.ptcancel = (el, e, d) => { d.ctx.edit = null; refreshLayer(d); };
-ACT.ptsave = (el, e, d) => { pt(d, el.dataset.id).text = $('#pttx', d).value.trim(); touchS(sd(d)); d.ctx.edit = null; refreshLayer(d); };
-ACT.ptadd = (el, e, d) => { const p = { id: uid(), text: '', verses: [] }; sd(d).points.push(p); touchS(sd(d)); d.ctx.edit = p.id; d.ctx.pi = p.id; refreshLayer(d); const t = $('#pttx', d); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } };
+ACT.ptsave = (el, e, d) => { const p = pt(d, el.dataset.id), ti = $('#ptti', d) ? $('#ptti', d).value.trim() : (p.title || ''); p.text = $('#pttx', d).value.trim(); if (ti) p.title = ti; else delete p.title; touchS(sd(d)); d.ctx.edit = null; refreshLayer(d); };
+ACT.ptadd = (el, e, d) => { const p = { id: uid(), text: '', verses: [] }; sd(d).points.push(p); touchS(sd(d)); d.ctx.edit = p.id; d.ctx.pi = p.id; ptKeep(d, p.id); refreshLayer(d); const t = $('#pttx', d); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } };
+/* «Note: sì / nascoste» vale per tutti i punti (e resta la volta dopo); l'icona sul punto apre o chiude solo quello */
+/* ridisegna il sermone senza perdere il punto che si sta scrivendo */
+const serRedraw = d => { const v = ['#pttx', '#ptti'].map(q => $(q, d) && $(q, d).value); refreshLayer(d); ['#pttx', '#ptti'].forEach((q, k) => { const x = $(q, d); if (x && v[k] != null) x.value = v[k]; }); };
+ACT.sernotes = (el, e, d) => { D.settings.serHideNotes = !D.settings.serHideNotes; save(); d.ctx.nOpen = {}; if (d.ctx.edit) ptKeep(d, d.ctx.edit); serRedraw(d); };
+ACT.ptnotes = (el, e, d) => { const o = d.ctx.nOpen = d.ctx.nOpen || {}, id = el.dataset.id; o[id] = !(o[id] ?? !D.settings.serHideNotes); serRedraw(d); };
+/* titolo di un versetto del punto (v 3.8): r.t nel riferimento; toccando il titolo o la «T» si scrive, vuoto lo toglie */
+ACT.vti = (el, e, d) => {
+  const sid = d.ctx.id, id = el.dataset.id, j = +el.dataset.j, p = pt(d, id), r = p && p.verses[j]; if (!r) return;
+  openLayer('sheet', () => `<h2 class="t"><span class="ref">${esc(refLabel(r))}</span> · titolo</h2><input type="text" id="vtin" maxlength="100" placeholder="Es. La promessa di Dio" value="${esc(r.t || '')}" autocomplete="off"><div class="row w" style="margin-top:12px"><button class="btn" data-act="vtisave">${ic('check')} Salva</button>${r.t ? `<button class="btn sec" data-act="vtisave" data-clear="1">${ic('trash')} Togli il titolo</button>` : ''}<button class="btn sec" data-act="close">Annulla</button></div>`, { ctx: { sid, id, j } });
+  const L = layers[layers.length - 1], i = $('#vtin', L); if (!i) return;
+  i.focus(); i.onkeydown = ev => { if (ev.key === 'Enter') ACT.vtisave(i, ev, L); };
+};
+ACT.vtisave = (el, e, d) => {
+  const c = d.ctx, s = SER(c.sid), p = s && s.points.find(x => x.id === c.id), r = p && p.verses[c.j];
+  if (!r) return closeTop();
+  const v = el && el.dataset && el.dataset.clear ? '' : ($('#vtin', d) ? $('#vtin', d).value.trim() : '');
+  if (v) r.t = v; else delete r.t;
+  touchS(s); closeTop();
+  layers.filter(l => l.fn === sermonFn && l.ctx.id === c.sid && l.isConnected).forEach(refreshLayer);
+};
 ACT.ptdel = (el, e, d) => { if (!confirmed(el, 'Sicuro?')) return; const s = sd(d); s.points = s.points.filter(p => p.id !== el.dataset.id); touchS(s); refreshLayer(d); };
 const mv = (d, id, dir) => { const a = sd(d).points, i = a.findIndex(p => p.id === id), j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; touchS(sd(d)); refreshLayer(d); };
 /* divisione di un punto: si può staccare un nuovo punto da ogni frase che inizia con «.» —
@@ -1631,11 +1666,11 @@ ACT.vadd = (el, e, d) => askRef(r => { pt(d, el.dataset.id).verses.push(r); touc
 ACT.serdel = (el, e, d) => { if (!confirmed(el, 'Sicuro?')) return; D.sermons = D.sermons.filter(s => s.id !== d.ctx.id); save(); closeTop(); renderSermons(); };
 /* testo semplice dei versetti (copia, condivisione, richiesta a Claude) */
 const vplain = r => vquote(r).replace(/<sup>(\d+)<\/sup>/g, '$1 ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
-function sermonText(s, withTexts) {
-  return `${s.title}\n${fmtDate(s.created)}\n\n` + s.points.map((p, i) => `${i + 1}. ${p.text}${p.sk ? '\n\n   ' + (p.sk.ti ? p.sk.ti + '\n' : '') + p.sk.kw.map(w => '   - ' + w).join('\n') + (p.sk.sum ? '\n   Riassunto: ' + p.sk.sum : '') : ''}${p.verses.length ? '\n' + p.verses.map(r => '   • ' + refLabel(r) + (withTexts ? ' — ' + vplain(r) : '')).join('\n') : ''}`).join('\n\n');
+function sermonText(s, withTexts, withNotes = true) {
+  return `${s.title}\n${fmtDate(s.created)}\n\n` + s.points.map((p, i) => `${i + 1}.${(h => h ? ' ' + h : '')([p.title, withNotes ? p.text : ''].filter(Boolean).join('\n'))}${withNotes && p.sk ? '\n\n   ' + (p.sk.ti ? p.sk.ti + '\n' : '') + p.sk.kw.map(w => '   - ' + w).join('\n') + (p.sk.sum ? '\n   Riassunto: ' + p.sk.sum : '') : ''}${p.verses.length ? '\n' + p.verses.map(r => '   • ' + (r.t ? r.t + ': ' : '') + refLabel(r) + (withTexts ? ' — ' + vplain(r) : '')).join('\n') : ''}`).join('\n\n');
 }
-ACT.sercopy = async (el, e, d) => toast((await copyText(sermonText(sd(d), d.ctx.texts))) ? 'Scaletta copiata' : 'Impossibile copiare');
-ACT.sershare = (el, e, d) => shareText(sermonText(sd(d), d.ctx.texts), sd(d).title);
+ACT.sercopy = async (el, e, d) => toast((await copyText(sermonText(sd(d), d.ctx.texts, !D.settings.serHideNotes))) ? (D.settings.serHideNotes ? 'Scaletta copiata (senza note)' : 'Scaletta copiata') : 'Impossibile copiare');
+ACT.sershare = (el, e, d) => shareText(sermonText(sd(d), d.ctx.texts, !D.settings.serHideNotes), sd(d).title);
 /* chiede un riferimento scritto a mano */
 function askRef(cb) {
   openLayer('sheet', () => `<h2 class="t">Aggiungi versetto</h2><input type="text" id="askr" placeholder="Es. Gv 3:16-18 oppure Salmi 23" autocomplete="off"><div class="mut" id="askm" style="margin-top:6px"></div><div class="row" style="margin-top:12px"><button class="btn" data-act="askok">${ic('check')} Aggiungi</button><button class="btn sec" data-act="close">Annulla</button></div>`, { ctx: { cb } });
@@ -1671,8 +1706,8 @@ Rispondi solo con la scaletta, senza introduzione, commenti, tabelle né file, e
 Riassunto: una o due frasi.`;
 function skPrompt(s, pts) {
   return `Predicazione: «${s.title}»\n\n` + pts.map(p => {
-    const vs = p.verses.map(r => { const t = vplain(r); return '- ' + refLabel(r) + (t && !/^Testo non disponibile/.test(t) ? ': ' + t : ''); }).join('\n');
-    return `PUNTO ${s.points.indexOf(p) + 1}\nNote:\n${p.text || '(nessuna nota)'}${vs ? '\nVersetti:\n' + vs : ''}`;
+    const vs = p.verses.map(r => { const t = vplain(r); return '- ' + (r.t ? '«' + r.t + '» ' : '') + refLabel(r) + (t && !/^Testo non disponibile/.test(t) ? ': ' + t : ''); }).join('\n');
+    return `PUNTO ${s.points.indexOf(p) + 1}${p.title ? ' — ' + p.title : ''}\nNote:\n${p.text || '(nessuna nota)'}${vs ? '\nVersetti:\n' + vs : ''}`;
   }).join('\n\n');
 }
 /* risposta di Claude → [{ n, titolo, parole, riassunto }]: JSON (anche dentro ```) oppure testo con punti numerati, elenchi e «Riassunto:» */
@@ -1846,7 +1881,7 @@ function openToSermon(ctx) {
   return openLayer('sheet', d => {
     const c = d.ctx, n = c.note ? D.notes.find(x => x.id === c.note) : null;
     const what = `<div class="mut" style="margin-bottom:8px">${esc(c.refs.map(refLabel).join(' · '))}${n ? ` · nota «${n.title ? esc(n.title) : esc(n.text.replace(/\s+/g, ' ').slice(0, 70)) + (n.text.length > 70 ? '…' : '')}»` : ''}</div>`;
-    if (c.step === 'point') { const s = SER(c.sid); return `<h2 class="t">Aggiungi a «${esc(s.title)}»</h2>${what}<div class="sr" data-act="topt" data-pid=""><b>${ic('plus')} Nuovo punto</b></div>${s.points.map((p, i) => `<div class="sr" data-act="topt" data-pid="${p.id}"><b>Punto ${i + 1}</b> <span class="mut">${esc((p.text || (p.verses[0] ? refLabel(p.verses[0]) : '')).slice(0, 60))}</span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="tosback">${ic('left')} Altro sermone</button></div>`; }
+    if (c.step === 'point') { const s = SER(c.sid); return `<h2 class="t">Aggiungi a «${esc(s.title)}»</h2>${what}<div class="sr" data-act="topt" data-pid=""><b>${ic('plus')} Nuovo punto</b></div>${s.points.map((p, i) => `<div class="sr" data-act="topt" data-pid="${p.id}"><b>Punto ${i + 1}</b> <span class="mut">${esc((p.title || p.text || (p.verses[0] ? refLabel(p.verses[0]) : '')).slice(0, 60))}</span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="tosback">${ic('left')} Altro sermone</button></div>`; }
     const list = [...D.sermons].sort((a, b) => b.updated - a.updated);
     return `<h2 class="t">${n ? 'Nota nel sermone' : 'Trasferisci nel sermone'}</h2>${what}${list.map(s => `<div class="sr" data-act="tosser" data-id="${s.id}"><b>${esc(s.title)}</b> <span class="mut">· ${s.points.length} punti</span></div>`).join('')}<label class="l">Oppure crea un nuovo sermone</label><div class="row"><input type="text" id="tsnew" placeholder="Titolo del sermone"><button class="btn" data-act="tosnew">${ic('plus')}</button></div>`;
   }, { ctx: Object.assign({ step: 'sermon' }, ctx) });
@@ -1861,7 +1896,7 @@ ACT.topt = (el, e, d) => {
   /* il testo della nota si aggiunge in fondo al punto (una riga vuota di stacco), se non c'è già */
   let dup = false;
   if (nt) { const t = nt.text.trim(), cur = (p.text || '').trim(); dup = !!t && cur.includes(t); if (t && !dup) p.text = cur ? cur + '\n\n' + t : t; }
-  d.ctx.refs.forEach(r => { if (!p.verses.some(x => JSON.stringify(x) === JSON.stringify(r))) p.verses.push(r); });
+  d.ctx.refs.forEach(r => { if (!p.verses.some(x => x.bk === r.bk && x.c1 === r.c1 && x.v1 === r.v1 && x.c2 === r.c2 && x.v2 === r.v2)) p.verses.push(r); });
   touchS(s); const n = s.points.indexOf(p) + 1, t = s.title, sid = s.id, ptid = p.id;
   closeTop(); if (!nt) clearSel(); renderSermons();
   if (!nt) return toast(`Aggiunto a «${t}» · punto ${n}`);
