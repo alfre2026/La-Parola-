@@ -288,6 +288,17 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
 .t-scuro .slip,.t-scuro #noteTx,.t-scuro #pttx{background:repeating-linear-gradient(transparent 0 33px,rgba(180,200,255,.16) 33px 34px) local,#26262c}
 #noteTx,#pttx{padding:2px 12px 0;min-height:136px;border:1px solid var(--line)}
 #sheet.fresh{pointer-events:none}
+/* parole cerchiate con nota (v 3.9): un anello a penna attorno alle parole scelte, si tocca per aprire la nota */
+svg.circ{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2;-webkit-user-select:none;user-select:none}
+svg.circ path{fill:none;stroke:var(--pen);stroke-linecap:round;stroke-linejoin:round}
+.cwq{border:1.6px solid var(--pen);border-radius:1em;padding:0 .22em;margin:0 -.08em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.cwl{font-family:var(--serif);font-style:italic;color:var(--pen);margin-top:4px;display:flex;gap:6px;align-items:center}.cwl svg.i{width:16px;height:16px;flex:none}
+/* anteprima di un passo richiamato in una nota o in un sermone (v 3.9) */
+.rph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.rph h2.t{margin-bottom:8px}
+.rpv{margin:4px 0 6px;line-height:1.65}
+.rpc{font:700 12px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 4px}
+.rpc:first-child{margin-top:0}
+.layer.sheet.dark .panel{background:#151518;color:#ece9e2;--ink:#ece9e2;--card:#1a1a1e;--line:#2d2d33;--mute:#9b988f;--bar:#151518;--acc:#e8b27c;--accsoft:#33281d}
 .vs.flash{animation:fl 2.2s ease-out}
 
 </style></head><body>
@@ -386,6 +397,7 @@ mark{background:#ffe27a;color:#222;border-radius:3px}
   <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-circ" viewBox="0 0 24 24"><path d="M19.6 8.2C18.1 5.9 15.3 4.8 12 4.8 7 4.8 2.8 7.6 2.8 11.6S7 18.6 12 18.6s9.2-2.8 9.2-6.9c0-1.7-.7-3.1-2-4.2"/><line x1="7.5" y1="11.7" x2="16.5" y2="11.7"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
 </defs></svg>
 
@@ -652,7 +664,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.8';
+const APP_VER = 'v 3.9';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -739,7 +751,7 @@ async function installBible(id, name, bible) {
 function verseHTML(bk, ch, v, t, nts) {
   const ws = words(t), runs = D.hl[hkey(bk, ch, v)] || [], col = new Array(ws.length).fill(-1);
   runs.forEach(([a, b, c]) => { for (let i = a; i <= b && i < ws.length; i++) col[i] = c; });
-  const notes = (nts || D.notes).filter(n => n.bk === bk && n.ch === ch && n.v1 <= v && v <= n.v2), ends = notes.filter(n => n.v2 === v);
+  const notes = (nts || D.notes).filter(n => !isCirc(n) && n.bk === bk && n.ch === ch && n.v1 <= v && v <= n.v2), ends = notes.filter(n => n.v2 === v);   /* le note sulle parole cerchiate hanno il loro anello, non l'icona */
   let h = `<span class="vs${D.marks[`${bk}.${ch}.${v}`] ? ' bm' : ''}${notes.length ? ' hasnote' : ''}" data-v="${v}"><sup class="vn">${v}</sup>`;
   const wsp = (w, i) => `<span class="w" data-i="${i}">${esc(w)}</span>`;
   for (let i = 0; i < ws.length;) {
@@ -932,6 +944,7 @@ function showSheet() {
   ${colDots('color')}
   <div class="acts">
     <button data-act="addnote">${ic('note')}Nota</button>
+    ${s.words ? `<button data-act="circle">${ic('circ')}Cerchia con nota</button>` : ''}
     <button data-act="comments">${ic('msg')}Commentario${nc ? `<span class="bd">${nc}</span>` : ''}</button>
     <button data-act="tosermon">${ic('file')}Sermone</button>
     <button data-act="bm" class="${allBm ? 'on' : ''}">${ic('bm')}Segnalibro</button>
@@ -979,7 +992,109 @@ function selPlainText() {
 /* ----- note ----- */
 /* più note sullo stesso versetto (dic. 2026, v 3.3): le note che toccano un passo, dalla più recente */
 /* v 3.4: ordine stabile per data di creazione (cr; le note più vecchie non ce l'hanno e usano ts), così modificare una nota non la sposta di pagina */
-const notesOn = r => D.notes.filter(n => n.bk === r.bk && n.ch === r.c1 && n.v1 <= r.v2 && r.v1 <= n.v2).sort((a, b) => (b.cr || b.ts || 0) - (a.cr || a.ts || 0));
+const notesOn = r => D.notes.filter(n => !isCirc(n) && n.bk === r.bk && n.ch === r.c1 && n.v1 <= r.v2 && r.v1 <= n.v2).sort((a, b) => (b.cr || b.ts || 0) - (a.cr || a.ts || 0));
+/* ----- parole cerchiate con nota (v 3.9) -----
+   La nota resta una nota normale (bk, ch, v1, v2, testo, titolo) con in più w1 = prima parola cerchiata (in v1), w2 = ultima (in v2),
+   wt = le parole cerchiate, bid = versione su cui sono state cerchiate. Nel testo l'anello si tocca per aprire la nota. */
+function isCirc(n) { return !!n && n.w1 != null; }
+const wnorm = w => norm(w).replace(/[^\p{L}\p{N}]/gu, '');
+const cwNote = (ref, cw) => ({ bk: ref.bk, ch: ref.c1, v1: ref.v1, v2: ref.v2, w1: cw.w1, w2: cw.w2, wt: cw.wt, bid: cw.bid });
+function circSpan(n) {   /* parole da cerchiare nel testo attivo: {a:{v,i}, b:{v,i}} */
+  if (!BIBLE || !isCirc(n)) return null;
+  const a = { v: n.v1, i: n.w1 }, b = { v: n.v2, i: n.w2 };
+  if (n.bid && n.bid !== BID && n.wt && n.v1 === n.v2) {   /* un'altra versione: si cercano le stesse parole nel versetto */
+    const ws = words(verseTxt(n.bk, n.ch, n.v1)).map(wnorm), q = words(n.wt).map(wnorm).filter(Boolean);
+    for (let i = 0; q.length && i + q.length <= ws.length; i++) if (q.every((x, j) => ws[i + j] === x)) { a.i = i; b.i = i + q.length - 1; break; }
+  }
+  const na = words(verseTxt(n.bk, n.ch, a.v)).length, nb = words(verseTxt(n.bk, n.ch, b.v)).length; if (!na || !nb) return null;
+  a.i = Math.max(0, Math.min(a.i, na - 1)); b.i = Math.max(0, Math.min(b.i, nb - 1)); if (a.v === b.v && b.i < a.i) b.i = a.i;
+  return { a, b };
+}
+/* il versetto con le parole cerchiate (anche nella nota aperta e nell'editor) */
+function circQuote(ref, sp) {
+  if (!sp) return noteQuote(ref);
+  let q = '';
+  for (let v = ref.v1; v <= Math.min(ref.v2, ref.v1 + 5); v++) {
+    const ws = words(verseTxt(ref.bk, ref.c1, v)), inS = v >= sp.a.v && v <= sp.b.v, from = v === sp.a.v ? sp.a.i : 0, to = v === sp.b.v ? sp.b.i : ws.length - 1;
+    q += `<sup>${v}</sup>`;
+    ws.forEach((w, i) => {
+      const on = inS && i >= from && i <= to;
+      if (on && i === from) q += '<span class="cwq">';
+      q += on && i === to ? esc(w.trimEnd()) + '</span>' + (/\s$/.test(w) ? ' ' : '') : esc(w);
+    });
+    q += ' ';
+  }
+  return `<div class="vquote" style="font-size:15px">${q}${ref.v2 - ref.v1 > 5 ? '…' : ''}</div>`;
+}
+const noteQuoteOf = (n, ref, cw) => n && isCirc(n) ? circQuote(ref, circSpan(n)) : cw ? circQuote(ref, circSpan(cwNote(ref, cw))) : noteQuote(ref);
+/* anelli disegnati nel capitolo (coordinate dentro #text), per riconoscere il tocco */
+let CIRC = [];
+/* un anello a penna: una sola passata che gira poco più di una volta e non si chiude esattamente (come a mano),
+   forma tra l'ellisse (parole brevi) e il rettangolo arrotondato (frasi lunghe), così non taglia le parole vicine */
+function loopStroke(svg, ln, fs, seed) {
+  const r = rng(seed), w = ln.x1 - ln.x0, h = ln.y1 - ln.y0;
+  const cx = (ln.x0 + ln.x1) / 2 + (r() - 0.5) * 1.2, cy = (ln.y0 + ln.y1) / 2 + h * 0.03;
+  const rx = w / 2 + fs * 0.13, ry = h / 2 + fs * 0.16;   /* di lato appena nello spazio tra le parole, sopra e sotto nell'interlinea */
+  const pw = 2 / (2 + Math.min(3.5, w / (h * 2))), turn = 1.07 + r() * 0.08, a0 = Math.PI * (0.95 + r() * 0.3), f1 = r() * 6.28, f2 = r() * 6.28;
+  const tl = (r() - 0.5) * Math.min(0.06, 3 / Math.max(rx, 1)), kc = Math.cos(tl), ks = Math.sin(tl);
+  const N = Math.max(40, Math.round((rx + ry) / 2.5)), Pt = [];
+  for (let k = 0; k <= N; k++) {
+    const u = k / N, t = a0 - turn * 2 * Math.PI * u, c = Math.cos(t), s = Math.sin(t), g = fs * (-0.05 + 0.17 * u + 0.03 * Math.sin(3 * t + f1));   /* la fine passa poco fuori dall'inizio */
+    const x = (rx + g * 0.5) * Math.sign(c) * Math.pow(Math.abs(c), pw), y = (ry + g * 0.7) * Math.sign(s) * Math.pow(Math.abs(s), pw) * (1 + 0.025 * Math.sin(2 * t + f2));
+    Pt.push([cx + x * kc - y * ks, cy + x * ks + y * kc]);
+  }
+  const f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+  const path = (a, b) => { let s = 'M' + f(Pt[a]); for (let k = a + 1; k < b; k++) s += 'Q' + f(Pt[k]) + ' ' + f([(Pt[k][0] + Pt[k + 1][0]) / 2, (Pt[k][1] + Pt[k + 1][1]) / 2]); return s + 'L' + f(Pt[b]); };
+  inkPath(svg, path(0, N), { 'stroke-width': (fs * 0.085).toFixed(2), 'stroke-opacity': '.85' });
+  /* dove la mano preme di più il tratto è un po' più marcato */
+  const k0 = Math.round(N * (0.08 + r() * 0.15)), k1 = Math.min(N, k0 + Math.round(N * (0.3 + r() * 0.2)));
+  inkPath(svg, path(k0, k1), { 'stroke-width': (fs * 0.13).toFixed(2), 'stroke-opacity': '.3' });
+  return { cx, cy, rx, ry };
+}
+/* misura e disegna gli anelli del capitolo (prima di aggiungere i disegni al testo: un solo ricalcolo del layout) */
+function circLayer(box) {
+  CIRC = [];
+  if (!BIBLE || !box || box.id !== 'text') return null;
+  const ns = D.notes.filter(n => isCirc(n) && n.bk === S.bk && n.ch === S.ch); if (!ns.length) return null;
+  const X = domIndex(); if (!X) return null;
+  const b = box.getBoundingClientRect(), cs = getComputedStyle(box), fs = parseFloat(cs.fontSize) || 20, lh = parseFloat(cs.lineHeight) || fs * 1.7;
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'circ'); svg.setAttribute('aria-hidden', 'true');
+  const seen = new Map();   /* più note sulle stesse parole: un solo anello, che le apre tutte */
+  ns.forEach(n => {
+    const sp = circSpan(n); if (!sp) return;
+    const key = `${sp.a.v}.${sp.a.i}-${sp.b.v}.${sp.b.i}`;
+    if (seen.has(key)) { seen.get(key).forEach(o => CIRC.push(Object.assign({}, o, { id: n.id }))); return; }
+    const L = [], mine = []; seen.set(key, mine);   /* una riga = un anello */
+    for (let v = sp.a.v; v <= sp.b.v; v++) {
+      const l = X.ws[v]; if (!l) continue;
+      const from = v === sp.a.v ? sp.a.i : 0, to = v === sp.b.v ? Math.min(sp.b.i, l.length - 1) : l.length - 1;
+      for (let i = from; i <= to; i++) for (const rc of wordRects(l[i])) {
+        if (rc.width < 1) continue;
+        const x0 = rc.left - b.left, x1 = rc.right - b.left, y0 = rc.top - b.top, y1 = rc.bottom - b.top, ln = L.find(q => Math.abs(q.y0 - y0) < lh * 0.4);
+        if (ln) { ln.x0 = Math.min(ln.x0, x0); ln.x1 = Math.max(ln.x1, x1); ln.y1 = Math.max(ln.y1, y1); } else L.push({ x0, x1, y0, y1 });
+      }
+    }
+    L.forEach((ln, j) => { const o = loopStroke(svg, ln, fs, hash32(n.id + ':' + j)), c = { x0: o.cx - o.rx - 6, x1: o.cx + o.rx + 6, y0: o.cy - o.ry - 4, y1: o.cy + o.ry + 4, id: n.id }; CIRC.push(c); mine.push(c); });
+  });
+  return svg.childNodes.length ? svg : null;
+}
+/* tocco su un anello: la sua nota (più note sulle stesse parole: l'elenco a pagine) */
+function circAt(x, y) {
+  if (!CIRC.length) return [];
+  const b = $('#text').getBoundingClientRect(), px = x - b.left, py = y - b.top;
+  return [...new Set(CIRC.filter(c => px >= c.x0 && px <= c.x1 && py >= c.y0 && py <= c.y1).map(c => c.id))];
+}
+function openCircNotes(ids) {
+  if (ids.length === 1) return openNoteLayer({ id: ids[0] });
+  const n = D.notes.find(x => x.id === ids[0]); if (!n) return;
+  return openLayer('sheet', vnotesFn, { ctx: { kind: 'notes', ref: rr(n.bk, n.ch, n.v1, n.v2), ids }, nav: true, mount: vnotesMount });
+}
+const vnNotes = c => c.ids ? c.ids.map(id => D.notes.find(n => n.id === id)).filter(Boolean) : notesOn(c.ref);
+ACT.circle = () => {
+  const s = S.sel; if (!s || !s.words) return;
+  const { a, b } = s.words, wt = targets().map(t => words(verseTxt(S.bk, S.ch, t.v)).slice(t.ws, t.we + 1).join('').trim()).join(' ');
+  openNoteLayer({ ref: rr(S.bk, S.ch, a.v, b.v), cw: { w1: a.i, w2: b.i, wt, bid: BID }, editing: true });
+};
 /* titolo della nota (facoltativo, v 3.4): distingue le note, es. «Sermone del giorno» */
 const noteName = (n, i) => n.title || `Nota ${i + 1}`;
 function noteQuote(ref) {
@@ -988,21 +1103,21 @@ function noteQuote(ref) {
 }
 function openNoteLayer(ctx) {
   return openLayer('sheet', d => {
-    const c = d.ctx, n = c.id ? D.notes.find(x => x.id === c.id) : null, ref = n ? rr(n.bk, n.ch, n.v1, n.v2) : c.ref, quote = noteQuote(ref);
+    const c = d.ctx, n = c.id ? D.notes.find(x => x.id === c.id) : null, ref = n ? rr(n.bk, n.ch, n.v1, n.v2) : c.ref, quote = noteQuoteOf(n, ref, c.cw), circ = isCirc(n) || !!c.cw;
     if (c.editing || !n) {
-      const others = !n && !c.back ? notesOn(ref).length : 0;
-      return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · ${n ? 'nota' : 'nuova nota'}</h2>${quote}${others ? `<div class="mut" style="margin:-2px 0 8px">${others === 1 ? 'C’è già una nota' : `Ci sono già ${others} note`} su questo versetto: questa si aggiunge.</div>` : ''}<input type="text" id="noteTi" maxlength="80" placeholder="Titolo (facoltativo) · es. Sermone del giorno" value="${esc(n && n.title || '')}" autocomplete="off"><textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota… (@ per richiamare un passo)" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n && !c.back ? 'noteview' : 'close'}">Annulla</button></div>`;
+      const others = !n && !c.back && !circ ? notesOn(ref).length : 0;
+      return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · ${n ? 'nota' : 'nuova nota'}${circ ? ' sulle parole cerchiate' : ''}</h2>${quote}${others ? `<div class="mut" style="margin:-2px 0 8px">${others === 1 ? 'C’è già una nota' : `Ci sono già ${others} note`} su questo versetto: questa si aggiunge.</div>` : ''}<input type="text" id="noteTi" maxlength="80" placeholder="Titolo (facoltativo) · es. Sermone del giorno" value="${esc(n && n.title || '')}" autocomplete="off"><textarea id="noteTx" class="hand" placeholder="Scrivi la tua nota… (@ per richiamare un passo)" autofocus>${esc(n ? n.text : '')}</textarea><div class="row w" style="margin-top:12px"><button class="btn" data-act="notesave">${ic('check')} Salva</button><button class="btn sec" data-act="notesave" data-ser="1">${ic('file')} Salva e porta nel sermone</button><button class="btn sec" data-act="${n && !c.back ? 'noteview' : 'close'}">Annulla</button></div>`;
     }
-    return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}${n.title ? `<div class="nti">${esc(n.title)}</div>` : ''}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w" style="margin-top:14px"><button class="btn" data-act="noteser">${ic('file')} Nel sermone</button><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="noteadd">${ic('plus')} Altra nota</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
+    return `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · nota <span class="mut">${fmtDate(n.ts)}</span></h2>${quote}${n.title ? `<div class="nti">${esc(n.title)}</div>` : ''}<div class="slip hand">${linkRefs(esc(n.text), null, 'refpv')}</div><div class="row w" style="margin-top:14px"><button class="btn" data-act="noteser">${ic('file')} Nel sermone</button><button class="btn sec" data-act="noteedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="noteadd">${ic('plus')} Altra nota</button><button class="btn sec" data-act="notegoto" data-bk="${n.bk}" data-c="${n.ch}" data-v="${n.v1}">${ic('book')} Vai al versetto</button><button class="btn sec" data-act="notedel">${ic('trash')} Elimina</button></div>`;
   }, { ctx: Object.assign({ kind: 'note' }, ctx), nav: d => !!d.ctx.id && !d.ctx.back });
 }
 /* tutte le note di un versetto, a pagine (v 3.4): una nota per pagina, si scorre col dito;
    con più note: linguette con titolo (o «Nota N»), «Nota 2 di 3», pallini, frecce, e la pagina successiva che spunta a destra */
 function vnotesFn(d) {
-  const ref = d.ctx.ref, ns = notesOn(ref), many = ns.length > 1, k0 = Math.max(0, ns.findIndex(n => n.id === d.ctx.pid));
-  const head = `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · ${ns.length === 1 ? '1 nota' : ns.length + ' note'}</h2>${noteQuote(ref)}<button class="btn" data-act="vnadd" style="width:100%;margin:2px 0 4px">${ic('plus')} Aggiungi una nota</button>`;
+  const ref = d.ctx.ref, ns = vnNotes(d.ctx), many = ns.length > 1, k0 = Math.max(0, ns.findIndex(n => n.id === d.ctx.pid)), cq = d.ctx.ids && ns[0];
+  const head = `<h2 class="t"><span class="ref">${esc(refLabel(ref))}</span> · ${ns.length === 1 ? '1 nota' : ns.length + ' note'}${cq ? ' sulle parole cerchiate' : ''}</h2>${cq ? noteQuoteOf(ns[0], ref) : noteQuote(ref)}<button class="btn" data-act="vnadd" style="width:100%;margin:2px 0 4px">${ic('plus')} Aggiungi una nota</button>`;
   const tabs = many ? `<div class="vntabs">${ns.map((n, k) => `<button class="vnt${k === k0 ? ' on' : ''}" data-act="vnpg" data-i="${k}"><b>${k + 1}</b><span>${esc(noteName(n, k))}</span></button>`).join('')}</div><div class="vnbar"><button class="ib" data-act="vnstep" data-s="-1" aria-label="Nota precedente">${ic('left')}</button><span class="vncnt">Nota <b>${k0 + 1}</b> di ${ns.length}</span><button class="ib" data-act="vnstep" data-s="1" aria-label="Nota successiva">${ic('right')}</button><span class="vndots">${ns.map((_, k) => `<i class="${k === k0 ? 'on' : ''}"></i>`).join('')}</span></div>` : '';
-  const pages = ns.map((n, k) => `<div class="vnote vpg" data-id="${n.id}"><div class="mut vnh">${n.v1 !== ref.v1 || n.v2 !== ref.v2 ? `<span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span> · ` : ''}${n.ts ? fmtDate(n.ts) : ''}${many ? `<span class="pn">${k + 1}/${ns.length}</span>` : ''}</div>${n.title ? `<div class="nti">${esc(n.title)}</div>` : ''}<div class="slip hand">${linkRefs(esc(n.text))}</div><div class="row w"><button class="btn sec sm" data-act="vnser" data-id="${n.id}">${ic('file')} Nel sermone</button><button class="btn sec sm" data-act="vnedit" data-id="${n.id}">${ic('pen')} Modifica</button><button class="btn sec sm" data-act="vndel" data-id="${n.id}">${ic('trash')} Elimina</button></div></div>`).join('');
+  const pages = ns.map((n, k) => `<div class="vnote vpg" data-id="${n.id}"><div class="mut vnh">${n.v1 !== ref.v1 || n.v2 !== ref.v2 ? `<span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span> · ` : ''}${n.ts ? fmtDate(n.ts) : ''}${many ? `<span class="pn">${k + 1}/${ns.length}</span>` : ''}</div>${isCirc(n) && many ? `<div class="cwl">«${esc(n.wt)}»</div>` : ''}${n.title ? `<div class="nti">${esc(n.title)}</div>` : ''}<div class="slip hand">${linkRefs(esc(n.text), null, 'refpv')}</div><div class="row w"><button class="btn sec sm" data-act="vnser" data-id="${n.id}">${ic('file')} Nel sermone</button><button class="btn sec sm" data-act="vnedit" data-id="${n.id}">${ic('pen')} Modifica</button><button class="btn sec sm" data-act="vndel" data-id="${n.id}">${ic('trash')} Elimina</button></div></div>`).join('');
   return head + tabs + `<div class="vpager${many ? ' many' : ''}">${pages}</div>`;
 }
 /* scorrimento delle pagine: la pagina visibile si ricorda in ctx.pid (anche per la cronologia e dopo un salvataggio) */
@@ -1023,7 +1138,7 @@ function vnotesMount(d) {
   show(k0);
 }
 ACT.vnpg = (el, e, d) => d._pgGo && d._pgGo(+el.dataset.i);
-ACT.vnstep = (el, e, d) => { if (!d._pgGo) return; const k = notesOn(d.ctx.ref).findIndex(n => n.id === d.ctx.pid); d._pgGo(Math.max(0, k) + +el.dataset.s); };
+ACT.vnstep = (el, e, d) => { if (!d._pgGo) return; const k = vnNotes(d.ctx).findIndex(n => n.id === d.ctx.pid); d._pgGo(Math.max(0, k) + +el.dataset.s); };
 const openVerseNotes = ref => openLayer('sheet', vnotesFn, { ctx: { kind: 'notes', ref }, nav: true, mount: vnotesMount });
 ACT.note = el => { const v = +el.closest('.vs').dataset.v; openVerseNotes(rr(S.bk, S.ch, v)); };
 ACT.noteopen = el => openNoteLayer({ id: el.dataset.id });
@@ -1031,19 +1146,22 @@ ACT.addnote = () => {
   const vs = sortedVerses(), ref = rr(S.bk, S.ch, vs[0], vs[vs.length - 1]);
   openNoteLayer({ ref, editing: true });
 };
-ACT.vnadd = (el, e, d) => openNoteLayer({ ref: d.ctx.ref, editing: true, back: true });
+ACT.vnadd = (el, e, d) => {
+  const c = d.ctx.ids && vnNotes(d.ctx)[0];   /* elenco delle note sulle parole cerchiate: la nuova nota va sulle stesse parole */
+  openNoteLayer(c ? { ref: rr(c.bk, c.ch, c.v1, c.v2), cw: { w1: c.w1, w2: c.w2, wt: c.wt, bid: c.bid }, editing: true, back: true } : { ref: d.ctx.ref, editing: true, back: true });
+};
 /* «Altra nota» da una nota aperta: la nota diventa l'elenco delle note del versetto, sopra si scrive la nuova */
 ACT.noteadd = (el, e, d) => {
   const n = D.notes.find(x => x.id === d.ctx.id); if (!n) return;
-  const ref = rr(n.bk, n.ch, n.v1, n.v2); d.fn = vnotesFn; d.mount = vnotesMount; d.ctx = { kind: 'notes', ref, pid: n.id }; d.nav = true; refreshLayer(d);
-  openNoteLayer({ ref, editing: true, back: true });
+  const ref = rr(n.bk, n.ch, n.v1, n.v2), circ = isCirc(n); d.fn = vnotesFn; d.mount = vnotesMount; d.ctx = { kind: 'notes', ref, pid: n.id }; if (circ) d.ctx.ids = [n.id]; d.nav = true; refreshLayer(d);
+  openNoteLayer(circ ? { ref, cw: { w1: n.w1, w2: n.w2, wt: n.wt, bid: n.bid }, editing: true, back: true } : { ref, editing: true, back: true });
 };
 ACT.vnedit = el => openNoteLayer({ id: el.dataset.id, editing: true, back: true });
 ACT.vnser = el => noteToSermon(el.dataset.id);
 ACT.vndel = (el, e, d) => {
   if (!confirmed(el, 'Sicuro?')) return;
   D.notes = D.notes.filter(x => x.id !== el.dataset.id); save(); renderReader(); if (S.tab === 'me') renderMe();
-  if (notesOn(d.ctx.ref).length) refreshLayer(d); else closeTop();
+  if (vnNotes(d.ctx).length) refreshLayer(d); else closeTop();
   toast('Nota eliminata');
 };
 ACT.noteedit = (el, e, d) => { d.ctx.editing = true; refreshLayer(d); };
@@ -1054,12 +1172,16 @@ ACT.notesave = (el, e, d) => {
   const isNew = !d.ctx.id, back = isNew || d.ctx.back, toSer = el && el.dataset.ser === '1';
   let id = d.ctx.id;
   if (!isNew) { const n = D.notes.find(x => x.id === id); if (!n.cr) n.cr = n.ts || Date.now(); n.text = text; n.ts = Date.now(); if (title) n.title = title; else delete n.title; }
-  else { const r = d.ctx.ref, now = Date.now(); id = uid(); const n = { id, bk: r.bk, ch: r.c1, v1: r.v1, v2: r.v2, text, ts: now, cr: now }; if (title) n.title = title; D.notes.push(n); }
-  save(); clearSel(); renderReader(); if (S.tab === 'me') renderMe(); if (!toSer) toast('Nota salvata');
+  else {
+    const r = d.ctx.ref, now = Date.now(), cw = d.ctx.cw; id = uid(); const n = { id, bk: r.bk, ch: r.c1, v1: r.v1, v2: r.v2, text, ts: now, cr: now }; if (title) n.title = title;
+    if (cw) Object.assign(n, { w1: cw.w1, w2: cw.w2, wt: cw.wt, bid: cw.bid || BID });   /* parole cerchiate */
+    D.notes.push(n);
+  }
+  save(); clearSel(); renderReader(); if (S.tab === 'me') renderMe(); if (!toSer) toast(isNew && d.ctx.cw ? 'Nota salvata · tocca il cerchio per riaprirla' : 'Nota salvata');
   if (back) {
     closeTop();
     /* sotto c'era l'elenco delle note del versetto (o una nota): si aggiorna */
-    setTimeout(() => { const t = layers[layers.length - 1]; if (t && (t.ctx.kind === 'notes' || t.ctx.kind === 'note')) { if (t.ctx.kind === 'notes') t.ctx.pid = id; refreshLayer(t); } }, 80);
+    setTimeout(() => { const t = layers[layers.length - 1]; if (t && (t.ctx.kind === 'notes' || t.ctx.kind === 'note')) { if (t.ctx.kind === 'notes') { t.ctx.pid = id; if (t.ctx.ids && isNew && d.ctx.cw && !t.ctx.ids.includes(id)) t.ctx.ids.push(id); } refreshLayer(t); } }, 80);
   } else { d.ctx.editing = false; refreshLayer(d); }
   /* «Salva e porta nel sermone»: subito la scelta del sermone e del punto */
   if (toSer) setTimeout(() => noteToSermon(id), back ? 120 : 0);
@@ -1111,6 +1233,7 @@ $('#text').addEventListener('click', e => {
   if (e.target.closest('[data-act]') || e.target.closest('.selh')) return;
   if (Date.now() - lastSelAt < 450) return;
   const g = getSelection(); if (g && !g.isCollapsed) return;
+  if (!S.sel && !S.pick) { const ids = circAt(e.clientX, e.clientY); if (ids.length) { lastTap = { t: 0, v: 0, i: -1 }; openCircNotes(ids); return; } }   /* tocco su un anello: la sua nota */
   let w = e.target.closest('.w'), vs = e.target.closest('.vs');
   if (!w) { const n = nearestWord(e.clientX, e.clientY); if (n && n.d <= 46) { w = n.el; vs = w.closest('.vs'); } }   /* spazio tra le righe e fine riga */
   if (!vs) { if (S.sel) clearSel(); return; }
@@ -1215,20 +1338,21 @@ function inkLines(m, b, fs) {
   const l = L[L.length - 1]; if (l && /\s$/.test(m.textContent)) l.w = Math.max(4, l.w - fs * 0.22);   /* lo spazio dopo l'ultima parola non si colora */
   return L;
 }
-function drawInk(box) {
+function drawInk(box, more) {
   if (!box) return;
-  const old = box.querySelector(':scope > svg.ink'); if (old) old.remove();
-  const marks = box.querySelectorAll('mark.hr'); if (!marks.length || !box.offsetParent) return;
+  box.querySelectorAll(':scope > svg.ink, :scope > svg.circ').forEach(o => o.remove());
+  const add = more && box.offsetParent ? more(box) : null;   /* altri disegni (gli anelli delle parole cerchiate): misurati prima di toccare il testo */
+  const marks = box.querySelectorAll('mark.hr'); if (!marks.length || !box.offsetParent) { if (add) box.appendChild(add); return; }
   const b = box.getBoundingClientRect(), svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ink'); svg.setAttribute('aria-hidden', 'true');
   const cs = getComputedStyle(box), fs0 = parseFloat(cs.fontSize) || 20, lh = parseFloat(cs.lineHeight) || fs0 * 1.7;   /* tutte le evidenziazioni di un blocco hanno lo stesso carattere: si misura una volta */
   marks.forEach(m => {
     const c = m.dataset.c || '#F2E9B4';
     for (const l of inkLines(m, b, fs0)) inkStroke(svg, l.x, l.y, l.w, l.h, fs0, lh, c, hash32(c + Math.round(l.x) + ':' + Math.round(l.y)));
   });
-  box.appendChild(svg);
+  box.appendChild(svg); if (add) box.appendChild(add);
 }
 let _inkT;
-function inkSoon() { clearTimeout(_inkT); _inkT = setTimeout(() => requestAnimationFrame(() => { if (S.tab === 'read') { drawInk($('#text')); geom(); placeHandles(); } }), 30); }
+function inkSoon() { clearTimeout(_inkT); _inkT = setTimeout(() => requestAnimationFrame(() => { if (S.tab === 'read') { drawInk($('#text'), circLayer); geom(); placeHandles(); } }), 30); }
 let _vw = innerWidth;
 addEventListener('resize', () => { if (innerWidth === _vw) return; _vw = innerWidth; layoutDirty(); inkSoon(); });   /* solo l'altezza cambia (tastiera, barra del browser): il testo non si sposta */
 const fontsChanged = () => { layoutDirty(); inkSoon(); };
@@ -1432,7 +1556,7 @@ function renderMe() {
   }
   if (M.sub === 'notes') {
     const ns = [...D.notes].sort((a, b) => (b.ts || 0) - (a.ts || 0) || a.bk - b.bk || a.ch - b.ch || a.v1 - b.v1);
-    h += ns.length ? ns.map(n => `<div class="card tap" data-act="mynote" data-id="${n.id}"><div class="row"><span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span><span class="sp"></span><span class="mut">${fmtDate(n.ts)}</span></div>${n.title ? `<span class="ntl">${esc(n.title)}</span>` : ''}<div class="clamp" style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div></div>`).join('') : `<div class="empty"><h2>Nessuna nota</h2>Seleziona uno o più versetti e tocca «Nota»: comparirà un’icona accanto al testo.</div>`;
+    h += ns.length ? ns.map(n => `<div class="card tap" data-act="mynote" data-id="${n.id}"><div class="row"><span class="ref">${esc(refLabel(rr(n.bk, n.ch, n.v1, n.v2)))}</span><span class="sp"></span><span class="mut">${fmtDate(n.ts)}</span></div>${isCirc(n) ? `<div class="cwl">${ic('circ')} «${esc(n.wt)}»</div>` : ''}${n.title ? `<span class="ntl">${esc(n.title)}</span>` : ''}<div class="clamp" style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div></div>`).join('') : `<div class="empty"><h2>Nessuna nota</h2>Seleziona uno o più versetti e tocca «Nota»: comparirà un’icona accanto al testo.</div>`;
   }
   if (M.sub === 'marks') {
     const ks = Object.keys(D.marks).map(k => [...k.split('.').map(Number), markTs(k)]).sort((a, b) => b[3] - a[3] || a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
@@ -1522,7 +1646,7 @@ function sermonFn(d) {
   const card = (p, i) => {
     const editing = c.edit === p.id, skOn = showSk && p.sk, hasN = !!(p.text || p.sk);
     const shown = editing || (nOpen[p.id] ?? !hideN);
-    const txt = `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text)) : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div>`;
+    const txt = `<div class="tx">${p.text ? (P ? linkRefs(esc(p.text), null, 'refpv') : cutHtml(p)) : '<span class="mut" style="font-family:system-ui;font-size:14px">Nessun testo</span>'}</div>`;
     /* in Predica, con la scaletta: titolo e parole chiave al posto delle note, che si aprono con «Testo completo» */
     const body = editing ? `<input type="text" id="ptti" maxlength="100" placeholder="Titolo del punto (facoltativo)" value="${esc(p.title || '')}" autocomplete="off"><textarea id="pttx" class="hand" style="margin:8px 0" placeholder="Idee, parole chiave, appunti… (@ per richiamare un passo)">${esc(p.text)}</textarea><div class="row"><button class="btn sm" data-act="ptsave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="ptcancel">Annulla</button></div>`
       : !shown ? ''
@@ -1642,8 +1766,8 @@ function cutPts(t) {
 }
 function cutHtml(p) {
   const t = p.text; let h = '', a = 0;
-  for (const k of cutPts(t)) { h += linkRefs(esc(t.slice(a, k))) + `<span class="cutw"><button class="cut" data-act="ptcut" data-id="${p.id}" data-at="${k}" aria-label="Nuovo punto da qui">${ic('cut')}</button>${esc(t[k])}</span>`; a = k + 1; }
-  return h + linkRefs(esc(t.slice(a)));
+  for (const k of cutPts(t)) { h += linkRefs(esc(t.slice(a, k)), null, 'refpv') + `<span class="cutw"><button class="cut" data-act="ptcut" data-id="${p.id}" data-at="${k}" aria-label="Nuovo punto da qui">${ic('cut')}</button>${esc(t[k])}</span>`; a = k + 1; }
+  return h + linkRefs(esc(t.slice(a)), null, 'refpv');
 }
 /* il testo da quel «.» in poi diventa un nuovo punto subito sotto; i versetti restano nel punto di partenza */
 ACT.ptcut = (el, e, d) => {
@@ -1790,7 +1914,7 @@ function skHtml(p, c) {
   const k = p.sk, P = c.predica;
   if (!P && c.skEdit === p.id) return `<div class="sk"><div class="skh">${ic('spark')} Scaletta</div><textarea id="sktx" placeholder="Prima riga: il titolo&#10;Poi una parola chiave per riga&#10;Riassunto: …">${esc(skToText(k))}</textarea><div class="mut" style="margin:-2px 0 8px">Prima riga il titolo, poi una parola chiave per riga, in fondo «Riassunto: …»</div><div class="row"><button class="btn sm" data-act="sksave" data-id="${p.id}">${ic('check')} Salva</button><button class="btn sec sm" data-act="skcancel">Annulla</button></div></div>`;
   const stale = !P && k.h !== skHash(p);
-  return `<div class="sk">${P ? '' : `<div class="skh">${ic('spark')} Scaletta</div>`}${k.ti ? `<div class="skt">${esc(k.ti)}</div>` : ''}<ul>${k.kw.map(w => `<li>${linkRefs(esc(w))}</li>`).join('')}</ul>${k.sum ? `<div class="sks">${esc(k.sum)}</div>` : ''}${stale ? '<div class="skw">Le note sono cambiate dopo la scaletta: tocca «Rigenera» per aggiornarla</div>' : ''}${P ? '' : `<div class="row w" style="margin-top:8px"><button class="btn sec sm" data-act="skedit" data-id="${p.id}">${ic('pen')} Modifica</button><button class="btn sec sm" data-act="skredo" data-id="${p.id}">${ic('spark')} Rigenera</button><button class="btn sec sm" data-act="skdel" data-id="${p.id}" aria-label="Elimina la scaletta">${ic('trash')}</button></div>`}</div>`;
+  return `<div class="sk">${P ? '' : `<div class="skh">${ic('spark')} Scaletta</div>`}${k.ti ? `<div class="skt">${esc(k.ti)}</div>` : ''}<ul>${k.kw.map(w => `<li>${linkRefs(esc(w), null, 'refpv')}</li>`).join('')}</ul>${k.sum ? `<div class="sks">${esc(k.sum)}</div>` : ''}${stale ? '<div class="skw">Le note sono cambiate dopo la scaletta: tocca «Rigenera» per aggiornarla</div>' : ''}${P ? '' : `<div class="row w" style="margin-top:8px"><button class="btn sec sm" data-act="skedit" data-id="${p.id}">${ic('pen')} Modifica</button><button class="btn sec sm" data-act="skredo" data-id="${p.id}">${ic('spark')} Rigenera</button><button class="btn sec sm" data-act="skdel" data-id="${p.id}" aria-label="Elimina la scaletta">${ic('trash')}</button></div>`}</div>`;
 }
 ACT.sersk = (el, e, d) => { d.ctx.sk = d.ctx.sk === false; refreshLayer(d); };
 ACT.sktx = (el, e, d) => { const o = d.ctx.skOpen = d.ctx.skOpen || {}; o[el.dataset.id] = !o[el.dataset.id]; refreshLayer(d); };
@@ -1919,14 +2043,14 @@ function commentsFor(bk, ch, vs) {
   }));
   return out.sort((a, b) => a.span - b.span);
 }
-function linkRefs(html, ab) {
+function linkRefs(html, ab, act = 'refgo') {   /* act: 'refgo' va subito al passo (commentari), 'refpv' ne mostra prima l'anteprima (note e sermoni) */
   return html.replace(/((?:[1-3]\s?)?[A-ZÀ-Ý][a-zà-ÿ]{1,14}(?:\sdei\sCantici)?\.?)\s?(\d{1,3})(?:\s?[:,]\s?(\d{1,3})(?:\s?[-–]\s?(?:\d{1,3}\s?[:,]\s?)?\d{1,3})?)?/g, (m, b) => {
     const k = ab ? ab[norm(b).replace(/[\s.°]/g, '')] : undefined; let s = m;
     if (k >= 0) s = BOOKS[k].n + m.slice(b.length);          /* abbreviazione propria del commentario */
     else if (bookIdx(b) < 0) return m;
     const r = parseRef(s.replace(/&#39;/g, "'")); if (!r) return m;
     if (BIBLE && BIBLE[r.bk] && r.c1 > BIBLE[r.bk].chapters.length) return m;   /* «Da 340 anni»: non è un riferimento */
-    return `<a class="ref" data-act="refgo" data-r="${r.bk},${r.c1},${r.v1},${r.c2},${r.v2}">${m}</a>`;
+    return `<a class="ref" data-act="${act}" data-r="${r.bk},${r.c1},${r.v1},${r.c2},${r.v2}">${m}</a>`;
   });
 }
 function bodyHTML(t, ab) {
@@ -1937,13 +2061,30 @@ function bodyHTML(t, ab) {
   }).join('');
 }
 /* riferimento toccato: si va al versetto; l'avviso (e il pulsante ← in basso) riporta alla pagina di prima: nota, sermone, commentario */
-ACT.refgo = (el, e, d) => {
-  const [bk, c1, v1, , v2] = el.dataset.r.split(',').map(Number);
+function refGo(r, d) {
+  const [bk, c1, v1, , v2] = r;
   if (d && $$('textarea, input[type=text]', d).some(x => x.value !== x.defaultValue)) return toast('Prima salva il testo che stai scrivendo');
   const name = navName(d);
   goto(bk, c1, v1 === 1 && v2 === 999 ? 0 : v1);
   if (BIBLE) toastAction(`Torna ${name} · tocca qui`, () => { const t = $('#toast'); t.classList.remove('on'); t.style.pointerEvents = ''; t.onclick = null; navGo(-1); }, 8000);
+}
+ACT.refgo = (el, e, d) => refGo(el.dataset.r.split(',').map(Number), d);
+/* in una nota o in un sermone (v 3.9): prima l'anteprima del passo in una finestra, poi «Vai al capitolo» (con «Torna alla nota / al sermone») */
+ACT.refpv = (el, e, d) => {
+  if (!BIBLE) return toast('Installa prima una Bibbia');
+  const [bk, c1, v1, c2, v2] = el.dataset.r.split(',').map(Number);
+  openLayer('sheet', rpvFn, { ctx: { kind: 'refpv', r: { bk, c1, v1, c2, v2 } }, nav: false, cls: d && d.classList.contains('dark') ? 'dark' : '' });   /* dalla vista Predica: scura anche l'anteprima */
 };
+function rpvFn(d) {
+  const r = d.ctx.r; let h = '', n = 0;
+  for (let c = r.c1; c <= r.c2; c++) {
+    const vs = (BIBLE && BIBLE[r.bk].chapters[c - 1]) || [], a = c === r.c1 ? r.v1 : 1, b = Math.min(c === r.c2 ? r.v2 : 999, vs.length);
+    if (r.c2 > r.c1 && a <= b) h += `<div class="rpc">Capitolo ${c}</div>`;
+    for (let v = a; v <= b; v++) { h += `<sup>${v}</sup>${esc(vs[v - 1] || '')} `; n++; }
+  }
+  return `<div class="rph"><h2 class="t"><span class="ref">${esc(refLabel(r))}</span></h2><span class="mut">${esc(bibleName())}</span></div><div class="row w" style="margin-bottom:10px"><button class="btn" data-act="rpgo">${ic('book')} Vai al capitolo</button><button class="btn sec" data-act="close">Chiudi</button></div>${n ? `<div class="vquote rpv">${h}</div>` : '<div class="empty">Questo passo non c’è nella versione attiva.</div>'}`;
+}
+ACT.rpgo = (el, e, d) => { const r = d.ctx.r, i = layers.indexOf(d); refGo([r.bk, r.c1, r.v1, r.c2, r.v2], i > 0 ? layers[i - 1] : null); };
 
 /* ----- «@» in una nota o in un punto del sermone: si sceglie un passo (libro → capitolo → versetti)
    e al posto della chiocciola entra il riferimento («Romani 8:28»), che poi si tocca per andare al versetto ----- */
