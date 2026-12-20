@@ -398,6 +398,7 @@ svg.circ path{fill:none;stroke:var(--pen);stroke-linecap:round;stroke-linejoin:r
   <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
   <symbol id="i-circ" viewBox="0 0 24 24"><path d="M19.6 8.2C18.1 5.9 15.3 4.8 12 4.8 7 4.8 2.8 7.6 2.8 11.6S7 18.6 12 18.6s9.2-2.8 9.2-6.9c0-1.7-.7-3.1-2-4.2"/><line x1="7.5" y1="11.7" x2="16.5" y2="11.7"/></symbol>
+  <symbol id="i-slides" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="1.5"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="21" x2="16" y2="21"/><polyline points="6 12.5 9.5 9 12 11.5 17 6.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
 </defs></svg>
 
@@ -664,7 +665,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 3.9';
+const APP_VER = 'v 4.0';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -1642,7 +1643,7 @@ function sermonFn(d) {
   /* note nascoste (v 3.8): restano numero, titolo e versetti di ogni punto; l'icona della nota sul punto le riapre (solo quel punto) */
   const hideN = !!D.settings.serHideNotes, nOpen = c.nOpen || {};
   const view = `<button class="chip${c.pages ? '' : ' on'}" data-act="serview" data-v="0">${ic('list')} Uno sotto l’altro</button><button class="chip${c.pages ? ' on' : ''}" data-act="serview" data-v="1">${ic('pages')} A pagine</button>`;
-  const tools = `<div class="chips" style="padding-bottom:0">${view}${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip${hideN ? ' on' : ''}" data-act="sernotes">${ic('note')} ${hideN ? 'Note: nascoste' : 'Note: sì'}</button><button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
+  const tools = `<div class="chips" style="padding-bottom:0">${view}${P ? '' : `<button class="chip" data-act="skopen">${ic('spark')} Scaletta con Claude</button><button class="chip" data-act="slsheet">${ic('slides')} Slide con Gemini</button>`}${hasSk ? `<button class="chip" data-act="sersk">${showSk ? 'Scaletta: sì' : 'Scaletta: no'}</button>` : ''}${c.title ? '' : `<button class="chip" data-act="sertedit">${ic('pen')} Modifica titolo</button>`}<button class="chip${hideN ? ' on' : ''}" data-act="sernotes">${ic('note')} ${hideN ? 'Note: nascoste' : 'Note: sì'}</button><button class="chip" data-act="sertexts">${c.texts ? 'Testi dei versetti: sì' : 'Testi dei versetti: no'}</button>${P ? '' : `<button class="chip" data-act="sercopy">${ic('copy')} Copia</button><button class="chip" data-act="sershare">${ic('share')} Condividi</button><button class="chip" data-act="serdel">${ic('trash')} Elimina</button>`}</div>`;
   const card = (p, i) => {
     const editing = c.edit === p.id, skOn = showSk && p.sk, hasN = !!(p.text || p.sk);
     const shown = editing || (nOpen[p.id] ?? !hideN);
@@ -1997,6 +1998,66 @@ function skPaste(d, t) {
   skDone(d, d.ctx.sid, k);
 }
 ACT.skpasteok = (el, e, d) => { const t = $('#skpaste', d).value; if (!t.trim()) return toast('Incolla prima la risposta di Claude'); skPaste(d, t); };
+
+/* ============ slide con Gemini (v 4.0) ============
+   I punti del sermone (titolo, note, scaletta, versetti con il loro testo) vanno a Gemini con le istruzioni per una presentazione
+   da proiettare: una o più slide per punto (decide Gemini), frasi d'impatto o, meglio, una rappresentazione visiva.
+   La faccina che sorride (😃) nelle note di un punto segnala un tono leggermente ironico, mai comico.
+   Condivisione del telefono → app Gemini; senza condivisione si copia. «Apri Gemini» copia e apre gemini.google.com.
+   ctx (solo in memoria): sid, off = { id del punto: true } punti esclusi, plain = solo frasi (niente immagini). */
+const SL_SMILE = /[\u{1F600}\u{1F603}\u{1F604}\u{1F601}\u{1F642}\u{1F60A}\u{1F609}\u263A]/u;
+const slHas = p => !!(p.text || p.title || p.verses.length || (p.sk && (p.sk.ti || p.sk.kw.length)));
+const SL_VIS = `- Ogni slide ha una frase d'impatto (poche parole forti, che restino in mente) oppure, ancora meglio quando hai una buona idea, una rappresentazione visiva: un'immagine o una metafora visiva forte e originale che faccia vedere il concetto, con al massimo una frase breve. Preferisco molto la rappresentazione visiva: usala ogni volta che rende bene l'idea. Immagini belle e di qualità (fotografiche o illustrate con gusto), mai banali o stereotipate, senza scritte dentro l'immagine.`;
+const SL_TXT = `- Ogni slide ha soltanto frasi d'impatto: poche parole forti, che restino in mente, su uno sfondo semplice e pulito. Niente immagini.`;
+const slSys = plain => `Crea con Canvas una presentazione di slide (formato 16:9) da proiettare in chiesa durante una predicazione evangelica.
+Ti mando i punti numerati della predicazione: per ogni punto le note del predicatore (spesso dettate a voce, con errori di trascrizione: interpretale con buon senso), l'eventuale titolo, le eventuali parole chiave e i versetti collegati, con il loro testo.
+
+Come fare le slide:
+- Le slide devono far cogliere il significato di ciò che il predicatore sta dicendo: non ricopiare le note, distilla l'idea centrale.
+- Per ogni punto decidi tu se basta una slide o se è meglio farne più di una (per esempio una per l'idea e una per il versetto, oppure una per ogni passaggio importante).
+- La prima slide ha il titolo della predicazione. Mantieni l'ordine dei punti.
+${plain ? SL_TXT : SL_VIS}
+- Se un punto ha dei versetti, il versetto va in una slide: riferimento e testo esattamente come te li scrivo (non usare un'altra traduzione). Se il passo è lungo, riporta solo le parole centrali indicando i versetti.
+- Testo grande e leggibile da lontano, poche parole, contrasto forte; stile grafico coerente in tutta la presentazione, sobrio ed elegante.
+- Resta fedele alle note: non aggiungere idee, applicazioni o dottrine che il predicatore non ha scritto.
+- Tono: dove nelle note di un punto compare una faccina che sorride (😃), quel punto, o la frase vicina alla faccina, può avere un tocco ironico e arguto che strappi un sorriso, ma mai comico: niente battute, caricature o vignette ridicole, sempre rispettoso. Dove non c'è la faccina il tono è serio. La faccina è solo un segnale per te: non metterla nelle slide.
+- Niente emoji nelle slide. Tutto in italiano.`;
+function slPrompt(s, pts) {
+  return `Predicazione: «${s.title}»\n\n` + pts.map(p => {
+    const vs = p.verses.map(r => { const t = vplain(r); return '- ' + (r.t ? '«' + r.t + '» ' : '') + refLabel(r) + (t && !/^Testo non disponibile/.test(t) ? ': ' + t : ''); }).join('\n');
+    const kw = p.sk && p.sk.kw.length ? `\nParole chiave: ${p.sk.kw.join(' · ')}` : '';
+    return `PUNTO ${s.points.indexOf(p) + 1}${p.title ? ' — ' + p.title : p.sk && p.sk.ti ? ' — ' + p.sk.ti : ''}\nNote:\n${p.text || '(nessuna nota)'}${kw}${vs ? '\nVersetti:\n' + vs : ''}`;
+  }).join('\n\n');
+}
+const slPts = c => { const s = SER(c.sid), off = c.off || {}; return s ? s.points.filter(p => slHas(p) && !off[p.id]) : []; };
+const slText = c => { const pts = slPts(c); return pts.length ? slSys(c.plain) + '\n\n' + slPrompt(SER(c.sid), pts) : ''; };
+ACT.slsheet = (el, e, d) => openLayer('sheet', slSheetFn, { ctx: { sid: d.ctx.id, off: {}, plain: false } });
+function slSheetFn(d) {
+  const c = d.ctx, s = SER(c.sid); if (!s) return '<div class="empty">Sermone non trovato</div>';
+  const all = s.points.filter(slHas), off = c.off || {}, n = all.filter(p => !off[p.id]).length;
+  const pts = all.map(p => { const l = spLabel(p), i = s.points.indexOf(p) + 1; return `<button class="chip${off[p.id] ? '' : ' on'}" data-act="slpt" data-id="${p.id}"><b>${i}</b>${l ? ' ' + esc(l.length > 24 ? l.slice(0, 23).trimEnd() + '…' : l) : ''}${SL_SMILE.test(p.text || '') ? ' 😃' : ''}</button>`; }).join('');
+  const body = !all.length ? '<div class="mut">Il sermone non ha ancora punti.</div>'
+    : `<label class="l">Punti da mandare (${n} di ${all.length})</label><div class="chips" style="padding:0">${pts}${all.length > 1 ? `<button class="chip" data-act="slall">${n === all.length ? 'Nessuno' : 'Tutti'}</button>` : ''}</div>
+<label class="l">Slide</label><div class="chips" style="padding:0"><button class="chip${c.plain ? '' : ' on'}" data-act="slstyle" data-v="0">Immagini e frasi</button><button class="chip${c.plain ? ' on' : ''}" data-act="slstyle" data-v="1">Solo frasi</button></div>
+<div class="card" style="margin:16px 0 0">Tocca «Invia a Gemini» e nel menu di condivisione scegli l’app <b>Gemini</b>. Se Gemini risponde senza creare la presentazione, attiva <b>Canvas</b> e invia di nuovo.<div class="row w" style="margin-top:10px"><button class="btn" data-act="slsend"${n ? '' : ' disabled'}>${ic('share')} Invia a Gemini</button><button class="btn sec sm" data-act="slcopy"${n ? '' : ' disabled'}>${ic('copy')} Copia</button><button class="btn sec sm" data-act="slgem"${n ? '' : ' disabled'}>${ic('ext')} Apri Gemini</button></div></div>
+<div class="mut" style="margin-top:12px">😃 Dove vuoi un tocco ironico (mai comico), metti una faccina che sorride nelle note del punto.</div>`;
+  return `<h2 class="t" style="display:flex;align-items:center;gap:8px">${ic('slides')} Slide con Gemini</h2><div class="mut" style="margin-bottom:4px">Gemini crea una presentazione da proiettare: per ogni punto una o più slide con il significato di ciò che dici, frasi d’impatto o immagini, e i versetti.</div>${body}`;
+}
+ACT.slpt = (el, e, d) => { const o = d.ctx.off = d.ctx.off || {}, id = el.dataset.id; if (o[id]) delete o[id]; else o[id] = true; refreshLayer(d); };
+ACT.slall = (el, e, d) => { const s = SER(d.ctx.sid); if (!s) return; const all = s.points.filter(slHas), o = d.ctx.off || {}; d.ctx.off = all.some(p => o[p.id]) ? {} : Object.fromEntries(all.map(p => [p.id, true])); refreshLayer(d); };
+ACT.slstyle = (el, e, d) => { d.ctx.plain = el.dataset.v === '1'; refreshLayer(d); };
+ACT.slsend = async (el, e, d) => {
+  const t = slText(d.ctx); if (!t) return toast('Scegli almeno un punto');
+  if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
+  toast((await copyText(t)) ? 'Copiato: apri Gemini e incollalo in una chat nuova' : 'Impossibile copiare');
+};
+ACT.slcopy = async (el, e, d) => { const t = slText(d.ctx); if (!t) return toast('Scegli almeno un punto'); toast((await copyText(t)) ? 'Copiato: incollalo in una chat nuova di Gemini' : 'Impossibile copiare'); };
+ACT.slgem = async (el, e, d) => {
+  const t = slText(d.ctx); if (!t) return toast('Scegli almeno un punto');
+  const ok = await copyText(t);
+  toast(ok ? 'Copiato: in Gemini tieni premuto nella casella e incolla' : 'Impossibile copiare');
+  window.open('https://gemini.google.com/app', '_blank', 'noopener');
+};
 
 /* dal testo al sermone */
 ACT.tosermon = () => openToSermon({ refs: selRefs() });
