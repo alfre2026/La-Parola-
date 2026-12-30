@@ -226,6 +226,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .pg-head{display:flex;align-items:center;gap:4px;position:sticky;top:0;background:var(--bar);z-index:5;padding:8px 8px;border-bottom:1px solid var(--line);min-height:54px}
 .pg-head h2{flex:1;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dark .pg-head{background:#151518}
+/* pagina del PDF di un commentario, sempre visibile nella barra (v 4.1) */
+.pg-head .hw{flex:1;min-width:0}
+.pgn{font-size:14px;font-weight:650;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dark .pgn{color:inherit}
 .pad{padding:12px 14px}
 .w.pr{background:var(--accsoft);box-shadow:0 2px 0 var(--acc)}
 a.ref{text-decoration:underline;text-decoration-style:dotted;cursor:pointer}
@@ -665,7 +669,7 @@ document.addEventListener('scroll', e => {
 }, { capture: true, passive: true });
 /* ============ lettore ============ */
 const ACT = {};
-const APP_VER = 'v 4.0';
+const APP_VER = 'v 4.1';
 /* Il dato salva l'indice nella tabella COLORS. Le prime 32 tinte (0–31) sono le vecchie, tenute solo per riconoscere dati e backup precedenti:
    migrateColors() le porta alla tinta più simile delle 12 attuali (32–43, palette pastello a cera scelta dall'utente, dic. 2026). Nuovi colori solo in fondo, mai riordinare. */
 const COLORS = [['Limone', '#FCF2A9'], ['Albicocca', '#FFDCB3'], ['Salmone', '#FFC6BD'], ['Rosa', '#FFC1DB'], ['Glicine', '#E0C5F5'], ['Pervinca', '#C7CCF9'],
@@ -2277,7 +2281,7 @@ function commRes() {
   box.innerHTML = h + (q ? '' : `<button class="btn fab" data-act="comadd">${ic('plus')} Aggiungi commentario</button>`);
 }
 const noRef = c => `<span class="badge">${c && c.key ? 'generale' : 'da associare'}</span>`;
-const entryCard = (c, e) => `<div class="card tap" data-act="entopen" data-cid="${c.id}" data-eid="${e.id}"><div class="row w"><span class="ref">${e.refs.length ? esc(e.refs.map(refLabel).join(' · ')) : noRef(c)}</span><span class="mut">${esc(c.title)}</span></div>${e.title ? `<div style="font-weight:650;margin-top:3px">${esc(e.title)}</div>` : ''}<div class="clamp mut" style="margin-top:3px">${esc(snippet(e.body))}</div></div>`;
+const entryCard = (c, e) => `<div class="card tap" data-act="entopen" data-cid="${c.id}" data-eid="${e.id}"><div class="row w"><span class="ref">${e.refs.length ? esc(e.refs.map(refLabel).join(' · ')) : noRef(c)}</span><span class="mut">${esc(c.title)}</span></div>${e.title ? `<div style="font-weight:650;margin-top:3px">${esc(e.title)}</div>` : ''}${e.src ? `<div class="pgn">${esc(srcPg(e))}</div>` : ''}<div class="clamp mut" style="margin-top:3px">${esc(snippet(e.body))}</div></div>`;
 ACT.comopen = el => openCommentary(el.dataset.id);
 function openCommentary(cid) {
   openLayer('page', d => {
@@ -2341,15 +2345,18 @@ ACT.entopen = el => openEntry(el.dataset.cid, el.dataset.eid);
 function openEntry(cid, eid, editing, isNew) {
   openLayer('page', d => {
     const c = CM(d.ctx.cid), e = c && c.entries.find(x => x.id === d.ctx.eid); if (!e) return '<div class="empty">Non trovato</div>';
-    const head = `<div class="pg-head"><button class="ib" data-act="entback">${ic('back')}</button><h2>${esc(e.title || (e.refs[0] ? refLabel(e.refs[0]) : 'Sezione'))}</h2></div>`;
+    const head = `<div class="pg-head"><button class="ib" data-act="entback">${ic('back')}</button>${srcHead(esc(e.title || (e.refs[0] ? refLabel(e.refs[0]) : 'Sezione')), e)}</div>`;
     const chips = `<div class="pad" style="padding-bottom:0"><div class="mut" style="margin-bottom:4px">${esc(c.title)} · versetti associati</div>${e.refs.map((r, j) => `<span class="vchip"><span data-act="vgo" data-bk="${r.bk}" data-c="${r.c1}" data-v="${r.v1 === 1 && r.v2 === 999 ? 0 : r.v1}">${esc(refLabel(r))}</span><button data-act="entunlink" data-j="${j}" aria-label="Rimuovi">${ic('x')}</button></span>`).join('') || '<span class="badge">nessuno</span> '}<button class="btn sec sm" data-act="entlink">${ic('link')} Associa versetti</button></div>`;
     if (d.ctx.editing) return head + chips + `<div class="pad"><label class="l">Titolo della sezione</label><input type="text" id="etit" value="${esc(e.title)}"><label class="l">Testo</label><textarea id="ebody" style="min-height:300px">${esc(e.body)}</textarea><div class="row" style="margin-top:12px"><button class="btn" data-act="entsave">${ic('check')} Salva</button><button class="btn sec" data-act="entcancel">Annulla</button></div></div>`;
     const r0 = e.refs[0], bt = r0 && BIBLE ? `<details class="card" ${d.ctx.openText ? 'open' : ''}><summary style="font-weight:650;cursor:pointer">Testo biblico · ${esc(refLabel(r0))}</summary><div class="vquote" style="margin-top:8px">${vquote(r0.v2 - r0.v1 > 25 || r0.c2 !== r0.c1 ? { ...r0, c2: r0.c1, v2: Math.min(r0.v2, r0.v1 + 25) } : r0)}</div></details>` : '';
-    return head + chips + srcNote(e).replace('<div class="mut"', '<div class="pad mut"') + bt + `<div class="pad body">${bodyHTML(e.body, abOf(c)) || '<p class="mut">Sezione vuota.</p>'}</div><div class="pad row w"><button class="btn sec" data-act="entedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="entdel">${ic('trash')} Elimina sezione</button></div>`;
+    return head + chips + srcNote(e, c).replace('<div class="mut"', '<div class="pad mut"') + bt + `<div class="pad body">${bodyHTML(e.body, abOf(c)) || '<p class="mut">Sezione vuota.</p>'}</div><div class="pad row w"><button class="btn sec" data-act="entedit">${ic('pen')} Modifica</button><button class="btn sec" data-act="entdel">${ic('trash')} Elimina sezione</button></div>`;
   }, { ctx: { cid, eid, editing: !!editing, isNew: !!isNew, openText: true }, nav: d => !d.ctx.isNew });
 }
 const ENT = d => CM(d.ctx.cid).entries.find(x => x.id === d.ctx.eid);
-const srcNote = e => e.src ? `<div class="mut" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0 2px">${ic('book')}<span>${esc(e.src)}</span></div>` : '';
+/* pagina in breve per la barra e gli elenchi: «PDF pag. 812»; se la nota ha un'altra forma si mostra com'è */
+const srcPg = e => { const t = e.src || '', m = t.match(/pp?(?:ag(?:g|ina|ine)?)?\.?\s*(\d+(?:\s*[-–]\s*\d+)?)\s+del\s+PDF/i) || t.match(/PDF\D{0,12}(\d+(?:\s*[-–]\s*\d+)?)/i); return m ? 'PDF pag. ' + m[1] : t; };
+const srcHead = (h, e) => e.src ? `<div class="hw"><h2>${h}</h2><div class="pgn">${esc(srcPg(e))}</div></div>` : `<h2>${h}</h2>`;
+const srcNote = (e, c) => e.src ? `<div class="mut" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0 2px">${ic('book')}<span>${esc(e.src)}</span></div>` : c && /macdonald/i.test((c.key || '') + ' ' + (c.author || '')) && !c.entries.some(x => x.src) ? '<div class="mut" style="margin:6px 0 2px">Questa copia del commentario non contiene le pagine del PDF.</div>' : '';
 ACT.entback = (el, e, d) => { if (d.ctx.isNew && !ENT(d).body) { const c = CM(d.ctx.cid); c.entries = c.entries.filter(x => x.id !== d.ctx.eid); saveC(); } closeTop(); };
 ACT.entedit = (el, e, d) => { d.ctx.editing = true; refreshLayer(d); };
 ACT.entcancel = (el, e, d) => { if (d.ctx.isNew && !ENT(d).body) return ACT.entback(el, e, d); d.ctx.editing = false; refreshLayer(d); };
@@ -2383,8 +2390,8 @@ ACT.comments = () => {
     const g = groups.find(y => y.c.id === d.ctx.cid);
     if (!g) return `<div class="pg-head"><button class="ib" data-act="close">${ic('back')}</button><h2>Scegli il commentario · ${lab}</h2></div>${groups.map(y => `<div class="card tap" data-act="cchoose" data-id="${y.c.id}"><h3>${esc(y.c.title)}</h3><div class="mut">${y.c.author ? esc(y.c.author) + ' · ' : ''}${y.list.length} sezion${y.list.length === 1 ? 'e tratta' : 'i trattano'} questi versetti</div></div>`).join('')}<div class="card tap" data-act="cchoose" data-id="mh"><h3>${MH_NAME}</h3><div class="mut">${MH_SUB} · ${mhLang() === 'it' ? 'in italiano' : 'testo originale inglese'}</div></div>${extra}`;
     const best = g.list[0], rest = g.list.slice(1), e = best.e;
-    return `<div class="pg-head"><button class="ib" data-act="cback">${ic('back')}</button><h2>${esc(g.c.title)} · ${lab}</h2></div>
-    <div class="pad" style="padding-bottom:0"><div class="row w"><span class="ref">${e.refs.length ? esc(e.refs.map(refLabel).join(' · ')) : ''}</span><button class="btn sec sm" data-act="entopen" data-cid="${g.c.id}" data-eid="${e.id}">${ic('pen')} Apri / modifica</button></div>${e.title ? `<h3 style="margin:8px 0 0">${esc(e.title)}</h3>` : ''}${srcNote(e)}</div>
+    return `<div class="pg-head"><button class="ib" data-act="cback">${ic('back')}</button>${srcHead(lab + ' · ' + esc(g.c.title), e)}</div>
+    <div class="pad" style="padding-bottom:0"><div class="row w"><span class="ref">${e.refs.length ? esc(e.refs.map(refLabel).join(' · ')) : ''}</span><button class="btn sec sm" data-act="entopen" data-cid="${g.c.id}" data-eid="${e.id}">${ic('pen')} Apri / modifica</button></div>${e.title ? `<h3 style="margin:8px 0 0">${esc(e.title)}</h3>` : ''}${srcNote(e, g.c)}</div>
     <div class="pad body">${bodyHTML(e.body, abOf(g.c)) || '<p class="mut">Sezione vuota.</p>'}</div>
     ${rest.length ? `<div class="sech" style="padding:0 14px">Altre sezioni che trattano questi versetti</div>${rest.map(x => entryCard(x.c, x.e)).join('')}` : ''}${extra}`;
   }, { ctx: { refs, cid: null } });
